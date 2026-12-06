@@ -1,0 +1,19 @@
+﻿#nullable enable
+OdfKit.Core.OdfHybridPdfHelper
+OdfKit.Export.OdfPdfExporter
+OdfKit.Export.OdfPdfRenderer
+OdfKit.Export.OdfPdfRenderer.ExportToPdf(OdfKit.Core.OdfDocument! document, System.IO.Stream! pdfStream, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> void
+OdfKit.Export.OdfPdfRenderer.OdfPdfRenderer() -> void
+static OdfKit.Core.OdfHybridPdfHelper.ExtractOdfFromPdf(string! pdfPath) -> byte[]?
+static OdfKit.Core.OdfHybridPdfHelper.ExtractOdfFromPdf(string! pdfPath, string? password) -> byte[]?
+static OdfKit.Core.OdfHybridPdfHelper.ExtractOdfFromPdf(System.IO.Stream! pdfStream) -> byte[]?
+static OdfKit.Core.OdfHybridPdfHelper.ExtractOdfFromPdf(System.IO.Stream! pdfStream, string? password) -> byte[]?
+static OdfKit.Core.OdfHybridPdfHelper.InjectOdfToPdf(string! pdfPath, string! odfPath, string! outputPdfPath) -> void
+static OdfKit.Core.OdfHybridPdfHelper.InjectOdfToPdf(string! pdfPath, string! odfPath, string! outputPdfPath, string? password) -> void
+static OdfKit.Core.OdfHybridPdfHelper.InjectOdfToPdf(System.IO.Stream! pdfStream, System.IO.Stream! odfStream, System.IO.Stream! outputPdfStream, string! odfFileName) -> void
+static OdfKit.Core.OdfHybridPdfHelper.InjectOdfToPdf(System.IO.Stream! pdfStream, System.IO.Stream! odfStream, System.IO.Stream! outputPdfStream, string! odfFileName, string? password) -> void
+static OdfKit.Export.OdfPdfExporter.Export(OdfKit.Text.TextDocument! document, System.IO.Stream! pdfStream) -> void
+static OdfKit.Export.OdfPdfExporter.ExportToPath(OdfKit.Text.TextDocument! document, string! path) -> OdfKit.Export.OdfExportReport!
+static OdfKit.Export.OdfPdfExporter.ExportToPathAsync(OdfKit.Text.TextDocument! document, string! path, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OdfKit.Export.OdfExportReport!>!
+static OdfKit.Export.OdfPdfExporter.ExportToStream(OdfKit.Text.TextDocument! document, System.IO.Stream! destination) -> OdfKit.Export.OdfExportReport!
+static OdfKit.Export.OdfPdfExporter.ExportToStreamAsync(OdfKit.Text.TextDocument! document, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OdfKit.Export.OdfExportReport!>!

@@ -21,10 +21,20 @@ public static class OdfMarkdownImporter
     /// 從 Markdown 字串建立文字文件。
     /// </summary>
     /// <param name="markdown">The text or value. / 來源 Markdown 內容</param>
+    /// <returns>The result. / 轉換後的文字文件</returns>
+    /// <exception cref="ArgumentNullException">Thrown when the documented condition occurs. / <paramref name="markdown"/> 為 null 時引發</exception>
+    public static TextDocument Import(string markdown) =>
+        Import(markdown, null);
+
+    /// <summary>
+    /// Imports Markdown text into a new text document using import options.
+    /// 使用指定匯入選項從 Markdown 字串建立文字文件。
+    /// </summary>
+    /// <param name="markdown">The text or value. / 來源 Markdown 內容</param>
     /// <param name="options">The value to use. / Markdown 匯入選項；若為 null 則使用預設值</param>
     /// <returns>The result. / 轉換後的文字文件</returns>
     /// <exception cref="ArgumentNullException">Thrown when the documented condition occurs. / <paramref name="markdown"/> 為 null 時引發</exception>
-    public static TextDocument Import(string markdown, OdfMarkdownImportOptions? options = null)
+    public static TextDocument Import(string markdown, OdfMarkdownImportOptions? options)
     {
         global::OdfKit.Internal.OdfThrowHelper.ThrowIfNull(markdown, nameof(markdown));
 
@@ -176,7 +186,19 @@ public static class OdfMarkdownImporter
     /// Imports Markdown from a stream into a new text document.
     /// 從 Markdown reader 建立文字文件。
     /// </summary>
-    public static TextDocument Import(TextReader reader, OdfMarkdownImportOptions? options = null)
+    /// <param name="reader">The value to use. / 來源 Markdown 讀取器</param>
+    /// <returns>The result. / 轉換後的文字文件</returns>
+    public static TextDocument Import(TextReader reader) =>
+        Import(reader, null);
+
+    /// <summary>
+    /// Imports Markdown from a stream into a new text document using import options.
+    /// 使用指定匯入選項從 Markdown reader 建立文字文件。
+    /// </summary>
+    /// <param name="reader">The value to use. / 來源 Markdown 讀取器</param>
+    /// <param name="options">The value to use. / Markdown 匯入選項；若為 null 則使用預設值</param>
+    /// <returns>The result. / 轉換後的文字文件</returns>
+    public static TextDocument Import(TextReader reader, OdfMarkdownImportOptions? options)
     {
         global::OdfKit.Internal.OdfThrowHelper.ThrowIfNull(reader, nameof(reader));
 

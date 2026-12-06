@@ -166,13 +166,16 @@ jobs:
         shell: pwsh
         run: ./eng/Generate-LocalizerExceptionsFromJson.ps1 -VerifyOnly
 
-      - name: PublicApi analyzers (OdfKit dual TFM)
+      - name: PublicApi analyzers (OdfKit and core extensions dual TFM)
         shell: pwsh
         env:
           CI: true
         run: |
           # 驗證 RS0016/RS0017 基線與雙 TFM 建置在 TreatWarningsAsErrors 下通過。
           dotnet build OdfKit/OdfKit.csproj -c Release --nologo /p:RunAnalyzersDuringBuild=true
+          foreach ($ext in @('Html', 'Pdf', 'Imaging', 'Ooxml', 'Rendering', 'Rdf', 'Collaboration', 'Scripting')) {
+            dotnet build "OdfKit.Extensions.$ext/OdfKit.Extensions.$ext.csproj" -c Release --nologo --no-dependencies /p:RunAnalyzersDuringBuild=true
+          }
 
   webfont-validation:
     name: WebFont packages and browser assets

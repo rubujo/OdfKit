@@ -64,7 +64,7 @@
 | 項目 | 說明 |
 |------|------|
 | 套件 | `Microsoft.CodeAnalysis.PublicApiAnalyzers`（`PrivateAssets=all`） |
-| 基線路徑 | `OdfKit/PublicAPI/$(TargetFramework)/PublicAPI.{Shipped,Unshipped}.txt` |
+| 基線路徑 | `<Package>/PublicAPI/$(TargetFramework)/PublicAPI.{Shipped,Unshipped}.txt`（已涵蓋 `OdfKit`、全部 9 個 `OdfKit.Extensions.*` 與 11 個可封裝 `OdfKit.WebFonts.*` 共 21 個套件） |
 | 0.x 策略 | **全量在 Unshipped**；1.0 發佈時移入 Shipped |
 | RS0016／RS0017 | **error**（阻擋未登錄新增與意外移除） |
 | RS0026／RS0027 | **error**（手寫）；產生 DOM／schema 目錄為 **none**；見 [public-api-optional-parameters.md](public-api-optional-parameters.md) |

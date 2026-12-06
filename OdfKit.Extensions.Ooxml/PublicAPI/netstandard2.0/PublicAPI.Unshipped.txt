@@ -1,0 +1,21 @@
+﻿#nullable enable
+OdfKit.Conversion.DocxToOdtConverter
+OdfKit.Conversion.OdfPresentationOoxmlExtensions
+OdfKit.Conversion.OdfToDocxConverter
+OdfKit.Conversion.OdfToXlsxConverter
+OdfKit.Conversion.OdpToPptxConverter
+OdfKit.Conversion.PptxToOdpConverter
+OdfKit.Conversion.XlsxToOdfConverter
+static OdfKit.Conversion.DocxToOdtConverter.Convert(System.IO.Stream! docxStream) -> OdfKit.Text.TextDocument!
+static OdfKit.Conversion.OdfPresentationOoxmlExtensions.LoadPptxAsOdp(string! path) -> OdfKit.Presentation.PresentationDocument!
+static OdfKit.Conversion.OdfPresentationOoxmlExtensions.SaveAsPptx(this OdfKit.Presentation.PresentationDocument! presentation, string! path) -> void
+static OdfKit.Conversion.OdfPresentationOoxmlExtensions.ToOdpPresentation(this System.IO.Stream! pptxStream) -> OdfKit.Presentation.PresentationDocument!
+static OdfKit.Conversion.OdfPresentationOoxmlExtensions.ToPptx(this OdfKit.Presentation.PresentationDocument! presentation) -> byte[]!
+static OdfKit.Conversion.OdfToDocxConverter.Convert(OdfKit.Text.TextDocument! odtDocument, System.IO.Stream! docxStream) -> void
+static OdfKit.Conversion.OdfToXlsxConverter.Convert(OdfKit.Spreadsheet.SpreadsheetDocument! odsWorkbook, System.IO.Stream! xlsxStream) -> void
+static OdfKit.Conversion.OdfToXlsxConverter.Convert(OdfKit.Spreadsheet.SpreadsheetDocument! odsWorkbook, System.IO.Stream! xlsxStream, long maxXmlCharactersInDocument) -> void
+static OdfKit.Conversion.OdfToXlsxConverter.TranslateFormula(string! odtFormula) -> string!
+static OdfKit.Conversion.OdpToPptxConverter.Convert(OdfKit.Presentation.PresentationDocument! odpDocument, System.IO.Stream! pptxStream) -> void
+static OdfKit.Conversion.PptxToOdpConverter.Convert(System.IO.Stream! pptxStream) -> OdfKit.Presentation.PresentationDocument!
+static OdfKit.Conversion.XlsxToOdfConverter.Convert(System.IO.Stream! xlsxStream) -> OdfKit.Spreadsheet.SpreadsheetDocument!
+static OdfKit.Conversion.XlsxToOdfConverter.TranslateFormulaToOdf(string! excelFormula) -> string!

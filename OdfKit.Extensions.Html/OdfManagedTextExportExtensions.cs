@@ -38,21 +38,57 @@ public static class OdfManagedTextExportExtensions
     /// Imports Markdown text into an ODT text document.
     /// 將 Markdown 字串匯入為文字文件。
     /// </summary>
-    public static TextDocument ToOdtTextDocument(this string markdown, OdfMarkdownImportOptions? options = null) =>
+    /// <param name="markdown">The text or value. / 來源 Markdown 內容</param>
+    /// <returns>The result. / 轉換後的文字文件</returns>
+    public static TextDocument ToOdtTextDocument(this string markdown) =>
+        ToOdtTextDocument(markdown, null);
+
+    /// <summary>
+    /// Imports Markdown text into an ODT text document using import options.
+    /// 使用指定匯入選項將 Markdown 字串匯入為文字文件。
+    /// </summary>
+    /// <param name="markdown">The text or value. / 來源 Markdown 內容</param>
+    /// <param name="options">The value to use. / Markdown 匯入選項；若為 <see langword="null"/> 則使用預設值</param>
+    /// <returns>The result. / 轉換後的文字文件</returns>
+    public static TextDocument ToOdtTextDocument(this string markdown, OdfMarkdownImportOptions? options) =>
         OdfMarkdownImporter.Import(markdown, options);
 
     /// <summary>
     /// Imports Markdown content into an ODT text document.
     /// 從 Markdown reader 匯入文字文件。
     /// </summary>
-    public static TextDocument ToOdtTextDocument(this TextReader reader, OdfMarkdownImportOptions? options = null) =>
+    /// <param name="reader">The value to use. / 來源 Markdown 讀取器</param>
+    /// <returns>The result. / 轉換後的文字文件</returns>
+    public static TextDocument ToOdtTextDocument(this TextReader reader) =>
+        ToOdtTextDocument(reader, null);
+
+    /// <summary>
+    /// Imports Markdown content into an ODT text document using import options.
+    /// 使用指定匯入選項從 Markdown reader 匯入文字文件。
+    /// </summary>
+    /// <param name="reader">The value to use. / 來源 Markdown 讀取器</param>
+    /// <param name="options">The value to use. / Markdown 匯入選項；若為 <see langword="null"/> 則使用預設值</param>
+    /// <returns>The result. / 轉換後的文字文件</returns>
+    public static TextDocument ToOdtTextDocument(this TextReader reader, OdfMarkdownImportOptions? options) =>
         OdfMarkdownImporter.Import(reader, options);
 
     /// <summary>
     /// Imports Markdown content into an ODT text document.
     /// 從 Markdown 檔案匯入文字文件。
     /// </summary>
-    public static TextDocument ToOdtTextDocument(this FileInfo file, OdfMarkdownImportOptions? options = null)
+    /// <param name="file">The file path. / 來源 Markdown 檔案</param>
+    /// <returns>The result. / 轉換後的文字文件</returns>
+    public static TextDocument ToOdtTextDocument(this FileInfo file) =>
+        ToOdtTextDocument(file, null);
+
+    /// <summary>
+    /// Imports Markdown content into an ODT text document using import options.
+    /// 使用指定匯入選項從 Markdown 檔案匯入文字文件。
+    /// </summary>
+    /// <param name="file">The file path. / 來源 Markdown 檔案</param>
+    /// <param name="options">The value to use. / Markdown 匯入選項；若為 <see langword="null"/> 則使用預設值</param>
+    /// <returns>The result. / 轉換後的文字文件</returns>
+    public static TextDocument ToOdtTextDocument(this FileInfo file, OdfMarkdownImportOptions? options)
     {
         global::OdfKit.Internal.OdfThrowHelper.ThrowIfNull(file, nameof(file));
 

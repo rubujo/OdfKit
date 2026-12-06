@@ -30,22 +30,40 @@ public static class OdfHybridPdfHelper
     /// 從混合 PDF 檔案中提取並讀取隱藏的 ODF 檔案。
     /// </summary>
     /// <param name="pdfPath">The path or URI. / PDF 檔案路徑</param>
+    /// <returns>The result. / 傳回提取出的 ODF 檔案位元組陣列；若未找到則為 <see langword="null"/></returns>
+    public static byte[]? ExtractOdfFromPdf(string pdfPath) =>
+        ExtractOdfFromPdf(pdfPath, null);
+
+    /// <summary>
+    /// Extracts an embedded ODF package from a password-protected hybrid PDF.
+    /// 使用指定密碼從混合 PDF 檔案中提取並讀取隱藏的 ODF 檔案。
+    /// </summary>
+    /// <param name="pdfPath">The path or URI. / PDF 檔案路徑</param>
     /// <param name="password">The value to use. / PDF 檔案密碼，若無則為 <see langword="null"/></param>
     /// <returns>The result. / 傳回提取出的 ODF 檔案位元組陣列；若未找到則為 <see langword="null"/></returns>
-    public static byte[]? ExtractOdfFromPdf(string pdfPath, string? password = null)
+    public static byte[]? ExtractOdfFromPdf(string pdfPath, string? password)
     {
         using var fs = new FileStream(pdfPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         return ExtractOdfFromPdf(fs, password);
     }
 
     /// <summary>
-    /// Extracts an embedded ODF package from a hybrid PDF.
+    /// Extracts an embedded ODF package from a hybrid PDF stream.
     /// 從混合 PDF 檔案流中提取並讀取隱藏的 ODF 檔案。
+    /// </summary>
+    /// <param name="pdfStream">The source or target object. / PDF 檔案的資料流</param>
+    /// <returns>The result. / 傳回提取出的 ODF 檔案位元組陣列；若未找到則為 <see langword="null"/></returns>
+    public static byte[]? ExtractOdfFromPdf(Stream pdfStream) =>
+        ExtractOdfFromPdf(pdfStream, null);
+
+    /// <summary>
+    /// Extracts an embedded ODF package from a password-protected hybrid PDF stream.
+    /// 使用指定密碼從混合 PDF 檔案流中提取並讀取隱藏的 ODF 檔案。
     /// </summary>
     /// <param name="pdfStream">The source or target object. / PDF 檔案的資料流</param>
     /// <param name="password">The value to use. / PDF 檔案密碼，若無則為 <see langword="null"/></param>
     /// <returns>The result. / 傳回提取出的 ODF 檔案位元組陣列；若未找到則為 <see langword="null"/></returns>
-    public static byte[]? ExtractOdfFromPdf(Stream pdfStream, string? password = null)
+    public static byte[]? ExtractOdfFromPdf(Stream pdfStream, string? password)
     {
         global::OdfKit.Internal.OdfThrowHelper.ThrowIfNull(pdfStream, nameof(pdfStream));
 
@@ -137,8 +155,18 @@ public static class OdfHybridPdfHelper
     /// <param name="pdfPath">The path or URI. / 來源 PDF 檔案路徑</param>
     /// <param name="odfPath">The path or URI. / 要注入的 ODF 檔案路徑</param>
     /// <param name="outputPdfPath">The path or URI. / 輸出的混合 PDF 檔案路徑</param>
+    public static void InjectOdfToPdf(string pdfPath, string odfPath, string outputPdfPath) =>
+        InjectOdfToPdf(pdfPath, odfPath, outputPdfPath, null);
+
+    /// <summary>
+    /// Embeds an ODF package into a password-protected PDF as a hybrid PDF attachment.
+    /// 使用指定密碼將 ODF 檔案作為附件注入 PDF 中，產生混合 PDF（Hybrid PDF）。
+    /// </summary>
+    /// <param name="pdfPath">The path or URI. / 來源 PDF 檔案路徑</param>
+    /// <param name="odfPath">The path or URI. / 要注入的 ODF 檔案路徑</param>
+    /// <param name="outputPdfPath">The path or URI. / 輸出的混合 PDF 檔案路徑</param>
     /// <param name="password">The value to use. / PDF 密碼，若無則為 <see langword="null"/></param>
-    public static void InjectOdfToPdf(string pdfPath, string odfPath, string outputPdfPath, string? password = null)
+    public static void InjectOdfToPdf(string pdfPath, string odfPath, string outputPdfPath, string? password)
     {
         using var pdfSrc = new FileStream(pdfPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var odfSrc = new FileStream(odfPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -172,8 +200,19 @@ public static class OdfHybridPdfHelper
     /// <param name="odfStream">The source or target object. / 要注入的 ODF 檔案的資料流</param>
     /// <param name="outputPdfStream">The source or target object. / 接收輸出的混合 PDF 檔案資料流</param>
     /// <param name="odfFileName">The path or URI. / 注入的 ODF 專案檔名</param>
+    public static void InjectOdfToPdf(Stream pdfStream, Stream odfStream, Stream outputPdfStream, string odfFileName) =>
+        InjectOdfToPdf(pdfStream, odfStream, outputPdfStream, odfFileName, null);
+
+    /// <summary>
+    /// Embeds an ODF package into a password-protected PDF as a hybrid PDF attachment.
+    /// 使用指定密碼將 ODF 檔案串流作為附件注入 PDF 檔案串流中，產生混合 PDF。
+    /// </summary>
+    /// <param name="pdfStream">The source or target object. / 來源 PDF 檔案的資料流</param>
+    /// <param name="odfStream">The source or target object. / 要注入的 ODF 檔案的資料流</param>
+    /// <param name="outputPdfStream">The source or target object. / 接收輸出的混合 PDF 檔案資料流</param>
+    /// <param name="odfFileName">The path or URI. / 注入的 ODF 專案檔名</param>
     /// <param name="password">The value to use. / PDF 密碼，若無則為 <see langword="null"/></param>
-    public static void InjectOdfToPdf(Stream pdfStream, Stream odfStream, Stream outputPdfStream, string odfFileName, string? password = null)
+    public static void InjectOdfToPdf(Stream pdfStream, Stream odfStream, Stream outputPdfStream, string odfFileName, string? password)
     {
         global::OdfKit.Internal.OdfThrowHelper.ThrowIfNull(pdfStream, nameof(pdfStream));
         global::OdfKit.Internal.OdfThrowHelper.ThrowIfNull(odfStream, nameof(odfStream));

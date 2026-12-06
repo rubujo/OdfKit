@@ -1,0 +1,13 @@
+﻿#nullable enable
+OdfKit.Extensions.Rdf.OdfRdfGraphBridge
+OdfKit.Extensions.Rdf.OdfRdfGraphUris
+OdfKit.Extensions.Rdf.OdfRdfMetadataExtensions
+static OdfKit.Extensions.Rdf.OdfRdfGraphBridge.ExecuteQuery(OdfKit.Core.OdfRdfMetadata! metadata, string! sparql, System.Uri? baseUri = null) -> object!
+static OdfKit.Extensions.Rdf.OdfRdfGraphBridge.ImportGraph(OdfKit.Core.OdfRdfMetadata! metadata, VDS.RDF.IGraph! graph, System.Uri? baseUri = null) -> int
+static OdfKit.Extensions.Rdf.OdfRdfGraphBridge.ToGraph(OdfKit.Core.OdfRdfMetadata! metadata, System.Uri? baseUri = null) -> VDS.RDF.IGraph!
+static OdfKit.Extensions.Rdf.OdfRdfGraphUris.DefaultPackageBaseUri.get -> System.Uri!
+static OdfKit.Extensions.Rdf.OdfRdfGraphUris.ResolveSubjectUri(string! subject, System.Uri? baseUri = null) -> System.Uri!
+static OdfKit.Extensions.Rdf.OdfRdfGraphUris.ToSubjectString(System.Uri! uri, System.Uri? baseUri = null) -> string!
+static OdfKit.Extensions.Rdf.OdfRdfMetadataExtensions.ExecuteSparqlQuery(this OdfKit.Core.OdfRdfMetadata! metadata, string! sparql, System.Uri? baseUri = null) -> object!
+static OdfKit.Extensions.Rdf.OdfRdfMetadataExtensions.SelectSparql(this OdfKit.Core.OdfRdfMetadata! metadata, string! sparql, System.Uri? baseUri = null) -> VDS.RDF.Query.SparqlResultSet!
+static OdfKit.Extensions.Rdf.OdfRdfMetadataExtensions.ToGraph(this OdfKit.Core.OdfRdfMetadata! metadata, System.Uri? baseUri = null) -> VDS.RDF.IGraph!

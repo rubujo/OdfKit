@@ -1,0 +1,103 @@
+﻿#nullable enable
+OdfKit.Export.OdfHtmlExporter
+OdfKit.Export.OdfHtmlExportOptions
+OdfKit.Export.OdfHtmlExportOptions.Charset.get -> string!
+OdfKit.Export.OdfHtmlExportOptions.Charset.init -> void
+OdfKit.Export.OdfHtmlExportOptions.FullPage.get -> bool
+OdfKit.Export.OdfHtmlExportOptions.FullPage.init -> void
+OdfKit.Export.OdfHtmlExportOptions.InlineStyles.get -> bool
+OdfKit.Export.OdfHtmlExportOptions.InlineStyles.init -> void
+OdfKit.Export.OdfHtmlExportOptions.OdfHtmlExportOptions() -> void
+OdfKit.Export.OdfHtmlExportOptions.Title.get -> string!
+OdfKit.Export.OdfHtmlExportOptions.Title.init -> void
+OdfKit.Export.OdfManagedTextExportExtensions
+OdfKit.Export.OdfMarkdownExporter
+OdfKit.Export.OdfMarkdownExportOptions
+OdfKit.Export.OdfMarkdownExportOptions.BlankLineBetweenBlocks.get -> bool
+OdfKit.Export.OdfMarkdownExportOptions.BlankLineBetweenBlocks.init -> void
+OdfKit.Export.OdfMarkdownExportOptions.Flavor.get -> OdfKit.Export.OdfMarkdownFlavor
+OdfKit.Export.OdfMarkdownExportOptions.Flavor.init -> void
+OdfKit.Export.OdfMarkdownExportOptions.OdfMarkdownExportOptions() -> void
+OdfKit.Export.OdfMarkdownFlavor
+OdfKit.Export.OdfMarkdownFlavor.Basic = 3 -> OdfKit.Export.OdfMarkdownFlavor
+OdfKit.Export.OdfMarkdownFlavor.CommonMark = 2 -> OdfKit.Export.OdfMarkdownFlavor
+OdfKit.Export.OdfMarkdownFlavor.GitHubFlavored = 0 -> OdfKit.Export.OdfMarkdownFlavor
+OdfKit.Export.OdfMarkdownFlavor.GitLabFlavored = 1 -> OdfKit.Export.OdfMarkdownFlavor
+OdfKit.Export.OdfMarkdownImporter
+OdfKit.Export.OdfMarkdownImportOptions
+OdfKit.Export.OdfMarkdownImportOptions.Flavor.get -> OdfKit.Export.OdfMarkdownFlavor
+OdfKit.Export.OdfMarkdownImportOptions.Flavor.init -> void
+OdfKit.Export.OdfMarkdownImportOptions.OdfMarkdownImportOptions() -> void
+OdfKit.Export.OdfRtfExporter
+OdfKit.Export.OdfRtfExportOptions
+OdfKit.Export.OdfRtfExportOptions.DefaultFontName.get -> string!
+OdfKit.Export.OdfRtfExportOptions.DefaultFontName.init -> void
+OdfKit.Export.OdfRtfExportOptions.OdfRtfExportOptions() -> void
+OdfKit.Export.OdfRtfImporter
+OdfKit.Export.OdfSvgExporter
+OdfKit.Export.OdfSvgExportOptions
+OdfKit.Export.OdfSvgExportOptions.DefaultHeight.get -> OdfKit.Styles.OdfLength
+OdfKit.Export.OdfSvgExportOptions.DefaultHeight.init -> void
+OdfKit.Export.OdfSvgExportOptions.DefaultWidth.get -> OdfKit.Styles.OdfLength
+OdfKit.Export.OdfSvgExportOptions.DefaultWidth.init -> void
+OdfKit.Export.OdfSvgExportOptions.EmbedPackageImagesAsDataUri.get -> bool
+OdfKit.Export.OdfSvgExportOptions.EmbedPackageImagesAsDataUri.init -> void
+OdfKit.Export.OdfSvgExportOptions.IncludeXmlDeclaration.get -> bool
+OdfKit.Export.OdfSvgExportOptions.IncludeXmlDeclaration.init -> void
+OdfKit.Export.OdfSvgExportOptions.OdfSvgExportOptions() -> void
+OdfKit.Export.OdfSvgExportOptions.PageIndex.get -> int
+OdfKit.Export.OdfSvgExportOptions.PageIndex.init -> void
+OdfKit.Export.OdfSvgExportOptions.PreserveIds.get -> bool
+OdfKit.Export.OdfSvgExportOptions.PreserveIds.init -> void
+static OdfKit.Export.OdfHtmlExporter.Export(OdfKit.Text.TextDocument! document, OdfKit.Export.OdfHtmlExportOptions? options = null) -> string!
+static OdfKit.Export.OdfHtmlExporter.ExportToPath(OdfKit.Text.TextDocument! document, string! path, OdfKit.Export.OdfHtmlExportOptions? options) -> OdfKit.Export.OdfExportReport!
+static OdfKit.Export.OdfHtmlExporter.ExportToPathAsync(OdfKit.Text.TextDocument! document, string! path, OdfKit.Export.OdfHtmlExportOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OdfKit.Export.OdfExportReport!>!
+static OdfKit.Export.OdfHtmlExporter.ExportToStream(OdfKit.Text.TextDocument! document, System.IO.Stream! destination, OdfKit.Export.OdfHtmlExportOptions? options) -> OdfKit.Export.OdfExportReport!
+static OdfKit.Export.OdfHtmlExporter.ExportToStreamAsync(OdfKit.Text.TextDocument! document, System.IO.Stream! destination, OdfKit.Export.OdfHtmlExportOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OdfKit.Export.OdfExportReport!>!
+static OdfKit.Export.OdfManagedTextExportExtensions.LoadMarkdownAsOdt(string! path, OdfKit.Export.OdfMarkdownImportOptions? options = null) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.LoadRtfAsOdt(string! path) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.SaveAsHtml(this OdfKit.Text.TextDocument! document, string! path, OdfKit.Export.OdfHtmlExportOptions? options = null) -> void
+static OdfKit.Export.OdfManagedTextExportExtensions.SaveAsMarkdown(this OdfKit.Text.TextDocument! document, string! path, OdfKit.Export.OdfMarkdownExportOptions? options = null) -> void
+static OdfKit.Export.OdfManagedTextExportExtensions.SaveAsRtf(this OdfKit.Text.TextDocument! document, string! path, OdfKit.Export.OdfRtfExportOptions? options = null) -> void
+static OdfKit.Export.OdfManagedTextExportExtensions.SaveAsSvg(this OdfKit.Drawing.DrawingDocument! document, string! path, OdfKit.Export.OdfSvgExportOptions? options = null) -> void
+static OdfKit.Export.OdfManagedTextExportExtensions.ToHtml(this OdfKit.Text.TextDocument! document, OdfKit.Export.OdfHtmlExportOptions? options = null) -> string!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToMarkdown(this OdfKit.Text.TextDocument! document, OdfKit.Export.OdfMarkdownExportOptions? options = null) -> string!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToOdtTextDocument(this string! markdown) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToOdtTextDocument(this string! markdown, OdfKit.Export.OdfMarkdownImportOptions? options) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToOdtTextDocument(this System.IO.FileInfo! file) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToOdtTextDocument(this System.IO.FileInfo! file, OdfKit.Export.OdfMarkdownImportOptions? options) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToOdtTextDocument(this System.IO.TextReader! reader) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToOdtTextDocument(this System.IO.TextReader! reader, OdfKit.Export.OdfMarkdownImportOptions? options) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToOdtTextDocumentFromRtf(this string! rtf) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToOdtTextDocumentFromRtf(this System.IO.FileInfo! file) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToOdtTextDocumentFromRtf(this System.IO.TextReader! reader) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToRtf(this OdfKit.Text.TextDocument! document, OdfKit.Export.OdfRtfExportOptions? options = null) -> string!
+static OdfKit.Export.OdfManagedTextExportExtensions.ToSvg(this OdfKit.Drawing.DrawingDocument! document, OdfKit.Export.OdfSvgExportOptions? options = null) -> string!
+static OdfKit.Export.OdfMarkdownExporter.Export(OdfKit.Text.TextDocument! document, OdfKit.Export.OdfMarkdownExportOptions? options = null) -> string!
+static OdfKit.Export.OdfMarkdownExporter.ExportToPath(OdfKit.Text.TextDocument! document, string! path, OdfKit.Export.OdfMarkdownExportOptions? options) -> OdfKit.Export.OdfExportReport!
+static OdfKit.Export.OdfMarkdownExporter.ExportToPathAsync(OdfKit.Text.TextDocument! document, string! path, OdfKit.Export.OdfMarkdownExportOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OdfKit.Export.OdfExportReport!>!
+static OdfKit.Export.OdfMarkdownExporter.ExportToStream(OdfKit.Text.TextDocument! document, System.IO.Stream! destination, OdfKit.Export.OdfMarkdownExportOptions? options) -> OdfKit.Export.OdfExportReport!
+static OdfKit.Export.OdfMarkdownExporter.ExportToStreamAsync(OdfKit.Text.TextDocument! document, System.IO.Stream! destination, OdfKit.Export.OdfMarkdownExportOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OdfKit.Export.OdfExportReport!>!
+static OdfKit.Export.OdfMarkdownExportOptions.Basic.get -> OdfKit.Export.OdfMarkdownExportOptions!
+static OdfKit.Export.OdfMarkdownExportOptions.CommonMark.get -> OdfKit.Export.OdfMarkdownExportOptions!
+static OdfKit.Export.OdfMarkdownExportOptions.GitHub.get -> OdfKit.Export.OdfMarkdownExportOptions!
+static OdfKit.Export.OdfMarkdownExportOptions.GitLab.get -> OdfKit.Export.OdfMarkdownExportOptions!
+static OdfKit.Export.OdfMarkdownImporter.Import(string! markdown) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfMarkdownImporter.Import(string! markdown, OdfKit.Export.OdfMarkdownImportOptions? options) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfMarkdownImporter.Import(System.IO.TextReader! reader) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfMarkdownImporter.Import(System.IO.TextReader! reader, OdfKit.Export.OdfMarkdownImportOptions? options) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfMarkdownImporter.Load(string! path, OdfKit.Export.OdfMarkdownImportOptions? options = null) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfMarkdownImportOptions.Basic.get -> OdfKit.Export.OdfMarkdownImportOptions!
+static OdfKit.Export.OdfMarkdownImportOptions.CommonMark.get -> OdfKit.Export.OdfMarkdownImportOptions!
+static OdfKit.Export.OdfMarkdownImportOptions.GitHub.get -> OdfKit.Export.OdfMarkdownImportOptions!
+static OdfKit.Export.OdfMarkdownImportOptions.GitLab.get -> OdfKit.Export.OdfMarkdownImportOptions!
+static OdfKit.Export.OdfRtfExporter.Export(OdfKit.Text.TextDocument! document, OdfKit.Export.OdfRtfExportOptions? options = null) -> string!
+static OdfKit.Export.OdfRtfImporter.Import(string! rtf) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfRtfImporter.Import(System.IO.TextReader! reader) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfRtfImporter.Load(string! path) -> OdfKit.Text.TextDocument!
+static OdfKit.Export.OdfSvgExporter.Export(OdfKit.Drawing.DrawingDocument! document, OdfKit.Export.OdfSvgExportOptions? options = null) -> string!
+static OdfKit.Export.OdfSvgExporter.ExportToPath(OdfKit.Drawing.DrawingDocument! document, string! path, OdfKit.Export.OdfSvgExportOptions? options) -> OdfKit.Export.OdfExportReport!
+static OdfKit.Export.OdfSvgExporter.ExportToPathAsync(OdfKit.Drawing.DrawingDocument! document, string! path, OdfKit.Export.OdfSvgExportOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OdfKit.Export.OdfExportReport!>!
+static OdfKit.Export.OdfSvgExporter.ExportToStream(OdfKit.Drawing.DrawingDocument! document, System.IO.Stream! destination, OdfKit.Export.OdfSvgExportOptions? options) -> OdfKit.Export.OdfExportReport!
+static OdfKit.Export.OdfSvgExporter.ExportToStreamAsync(OdfKit.Drawing.DrawingDocument! document, System.IO.Stream! destination, OdfKit.Export.OdfSvgExportOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OdfKit.Export.OdfExportReport!>!
+static OdfKit.Export.OdfSvgExporter.Save(OdfKit.Drawing.DrawingDocument! document, string! path, OdfKit.Export.OdfSvgExportOptions? options = null) -> void

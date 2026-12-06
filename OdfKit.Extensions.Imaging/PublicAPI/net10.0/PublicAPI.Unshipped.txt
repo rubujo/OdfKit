@@ -1,0 +1,34 @@
+﻿#nullable enable
+OdfKit.Export.OdfImageExporter
+OdfKit.Export.OdfImageExportOptions
+OdfKit.Export.OdfImageExportOptions.CellHeightPx.get -> int
+OdfKit.Export.OdfImageExportOptions.CellHeightPx.init -> void
+OdfKit.Export.OdfImageExportOptions.CellWidthPx.get -> int
+OdfKit.Export.OdfImageExportOptions.CellWidthPx.init -> void
+OdfKit.Export.OdfImageExportOptions.ColumnCount.get -> int
+OdfKit.Export.OdfImageExportOptions.ColumnCount.init -> void
+OdfKit.Export.OdfImageExportOptions.FontSizePx.get -> float
+OdfKit.Export.OdfImageExportOptions.FontSizePx.init -> void
+OdfKit.Export.OdfImageExportOptions.OdfImageExportOptions() -> void
+OdfKit.Export.OdfImageExportOptions.RowCount.get -> int
+OdfKit.Export.OdfImageExportOptions.RowCount.init -> void
+OdfKit.Extensions.Imaging.OdfChartRenderer
+OdfKit.Extensions.Imaging.OdfParagraphExtensions
+OdfKit.Extensions.Imaging.OdfTextBoxLayoutExtensions
+OdfKit.Extensions.Imaging.OdfTextLayoutSession
+OdfKit.Extensions.Imaging.OdfTextLayoutSession.Dispose() -> void
+OdfKit.Extensions.Imaging.OdfTextLayoutSession.Measure(OdfKit.Styles.OdfTextMeasureRequest! request, System.Threading.CancellationToken cancellationToken) -> OdfKit.Styles.OdfTextMeasureResult
+OdfKit.Extensions.Imaging.OdfTextLayoutSession.OdfTextLayoutSession() -> void
+OdfKit.Extensions.Imaging.OdfTextLayoutSession.OdfTextLayoutSession(OdfKit.Styles.OdfFontContext! fontContext) -> void
+OdfKit.Extensions.Imaging.OdfTextLayoutSession.OdfTextLayoutSession(OdfKit.Styles.OdfFontContext! fontContext, int maximumFonts, long maximumFontBytes, int maximumMeasurementCacheEntries) -> void
+OdfKit.Extensions.Imaging.OdfTextMeasurer
+static OdfKit.Export.OdfImageExporter.ExportToJpeg(OdfKit.Spreadsheet.OdfTableSheet! sheet, System.IO.Stream! jpegStream, int quality = 90, OdfKit.Export.OdfImageExportOptions? options = null) -> void
+static OdfKit.Export.OdfImageExporter.ExportToPng(OdfKit.Spreadsheet.OdfTableSheet! sheet, System.IO.Stream! pngStream, OdfKit.Export.OdfImageExportOptions? options = null) -> void
+static OdfKit.Extensions.Imaging.OdfChartRenderer.RenderChartsToFallbackImages(this OdfKit.Spreadsheet.SpreadsheetDocument! document) -> void
+static OdfKit.Extensions.Imaging.OdfParagraphExtensions.AutoShrinkToFit(this OdfKit.Text.OdfParagraph! paragraph, double maxWidthInCentimeters, string! fontName, double initialFontSizePoints, OdfKit.Styles.OdfWritingMode writingMode = OdfKit.Styles.OdfWritingMode.LrTb) -> void
+static OdfKit.Extensions.Imaging.OdfTextBoxLayoutExtensions.AutoFit(this OdfKit.Presentation.OdfTextBox! textBox, OdfKit.Styles.OdfAutoFitOptions! options) -> OdfKit.Styles.OdfTextMeasureResult
+static OdfKit.Extensions.Imaging.OdfTextBoxLayoutExtensions.AutoFit(this OdfKit.Presentation.OdfTextBox! textBox, OdfKit.Styles.OdfAutoFitOptions! options, System.Threading.CancellationToken cancellationToken) -> OdfKit.Styles.OdfTextMeasureResult
+static OdfKit.Extensions.Imaging.OdfTextBoxLayoutExtensions.AutoFit(this OdfKit.Text.OdfFloatingTextBox! textBox, OdfKit.Styles.OdfAutoFitOptions! options) -> OdfKit.Styles.OdfTextMeasureResult
+static OdfKit.Extensions.Imaging.OdfTextBoxLayoutExtensions.AutoFit(this OdfKit.Text.OdfFloatingTextBox! textBox, OdfKit.Styles.OdfAutoFitOptions! options, System.Threading.CancellationToken cancellationToken) -> OdfKit.Styles.OdfTextMeasureResult
+static OdfKit.Extensions.Imaging.OdfTextMeasurer.Measure(OdfKit.Styles.OdfTextMeasureRequest! request, OdfKit.Styles.OdfFontContext! fontContext, System.Threading.CancellationToken cancellationToken) -> OdfKit.Styles.OdfTextMeasureResult
+static OdfKit.Extensions.Imaging.OdfTextMeasurer.MeasureWidth(string! text, string! fontName, double fontSizePoints, bool isBold = false, bool isItalic = false, OdfKit.Styles.OdfWritingMode writingMode = OdfKit.Styles.OdfWritingMode.LrTb, OdfKit.Styles.OdfFontContext? fontContext = null) -> OdfKit.Styles.OdfLength

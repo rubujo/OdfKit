@@ -1,0 +1,131 @@
+﻿#nullable enable
+OdfKit.Collaboration.OdtOperation
+OdfKit.Collaboration.OdtOperation.Attrs.get -> System.Text.Json.JsonElement?
+OdfKit.Collaboration.OdtOperation.End.get -> int[]!
+OdfKit.Collaboration.OdtOperation.Kind.get -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperation.Name.get -> string?
+OdfKit.Collaboration.OdtOperation.RawElement.get -> System.Text.Json.JsonElement
+OdfKit.Collaboration.OdtOperation.Selection.get -> System.Text.Json.JsonElement?
+OdfKit.Collaboration.OdtOperation.SourceIndex.get -> int
+OdfKit.Collaboration.OdtOperation.Start.get -> int[]!
+OdfKit.Collaboration.OdtOperation.Target.get -> int[]!
+OdfKit.Collaboration.OdtOperation.Text.get -> string?
+OdfKit.Collaboration.OdtOperation.To.get -> int[]!
+OdfKit.Collaboration.OdtOperation.TryGetInt32Attribute(string! name, out int value) -> bool
+OdfKit.Collaboration.OdtOperation.TryGetStringAttribute(string! name, out string? value) -> bool
+OdfKit.Collaboration.OdtOperation.UnknownProperties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OdfKit.Collaboration.OdtOperationCompatibilityOptions
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.EmitDiagnostics.get -> bool
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.EmitDiagnostics.set -> void
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.EnvelopeMode.get -> OdfKit.Collaboration.OdtOperationEnvelopeMode
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.EnvelopeMode.set -> void
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.OdtOperationCompatibilityOptions() -> void
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.PreserveUnknownProperties.get -> bool
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.PreserveUnknownProperties.set -> void
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.Safety.get -> OdfKit.Collaboration.OdtOperationSafetyOptions!
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.Safety.set -> void
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.UnsupportedOperationPolicy.get -> OdfKit.Collaboration.OdtUnsupportedOperationPolicy
+OdfKit.Collaboration.OdtOperationCompatibilityOptions.UnsupportedOperationPolicy.set -> void
+OdfKit.Collaboration.OdtOperationCompatibilityProfile
+OdfKit.Collaboration.OdtOperationEnvelopeMode
+OdfKit.Collaboration.OdtOperationEnvelopeMode.BareArray = 0 -> OdfKit.Collaboration.OdtOperationEnvelopeMode
+OdfKit.Collaboration.OdtOperationEnvelopeMode.TdfChangesObject = 1 -> OdfKit.Collaboration.OdtOperationEnvelopeMode
+OdfKit.Collaboration.OdtOperationImportReport
+OdfKit.Collaboration.OdtOperationImportReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OdfKit.Collaboration.OdtOperationImportReport.Entries.get -> System.Collections.Generic.IReadOnlyList<OdfKit.Collaboration.OdtOperationReportEntry!>!
+OdfKit.Collaboration.OdtOperationImportReport.IgnoredCount.get -> int
+OdfKit.Collaboration.OdtOperationImportReport.OdtOperationImportReport() -> void
+OdfKit.Collaboration.OdtOperationImportReport.ReplayedCount.get -> int
+OdfKit.Collaboration.OdtOperationImportReport.SafetyLimitHitReason.get -> string?
+OdfKit.Collaboration.OdtOperationImportReport.SkippedCount.get -> int
+OdfKit.Collaboration.OdtOperationImportReport.UnsupportedCount.get -> int
+OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.AddLineBreak = 8 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.AddParagraph = 3 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.AddTab = 7 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.AddText = 6 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.Delete = 1 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.DocumentLayout = 14 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.Drawing = 18 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.Field = 9 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.FontDeclaration = 15 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.Format = 16 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.HeaderFooter = 12 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.List = 11 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.MergeParagraph = 5 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.Move = 2 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.Note = 13 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.SplitParagraph = 4 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.Style = 17 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.Table = 10 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationKind.Unknown = 0 -> OdfKit.Collaboration.OdtOperationKind
+OdfKit.Collaboration.OdtOperationLog
+OdfKit.Collaboration.OdtOperationLog.Apply(OdfKit.Text.TextDocument! document, OdfKit.Collaboration.OdtOperationCompatibilityOptions? options = null) -> OdfKit.Collaboration.OdtOperationImportReport!
+OdfKit.Collaboration.OdtOperationLog.EnvelopeMode.get -> OdfKit.Collaboration.OdtOperationEnvelopeMode
+OdfKit.Collaboration.OdtOperationLog.OdtOperationLog(System.Collections.Generic.IReadOnlyList<OdfKit.Collaboration.OdtOperation!>! operations, OdfKit.Collaboration.OdtOperationEnvelopeMode envelopeMode) -> void
+OdfKit.Collaboration.OdtOperationLog.Operations.get -> System.Collections.Generic.IReadOnlyList<OdfKit.Collaboration.OdtOperation!>!
+OdfKit.Collaboration.OdtOperationLog.Serialize(OdfKit.Collaboration.OdtOperationCompatibilityOptions? options = null) -> string!
+OdfKit.Collaboration.OdtOperationReplayStatus
+OdfKit.Collaboration.OdtOperationReplayStatus.Ignored = 1 -> OdfKit.Collaboration.OdtOperationReplayStatus
+OdfKit.Collaboration.OdtOperationReplayStatus.Replayed = 0 -> OdfKit.Collaboration.OdtOperationReplayStatus
+OdfKit.Collaboration.OdtOperationReplayStatus.Unsupported = 2 -> OdfKit.Collaboration.OdtOperationReplayStatus
+OdfKit.Collaboration.OdtOperationReportEntry
+OdfKit.Collaboration.OdtOperationReportEntry.Message.get -> string?
+OdfKit.Collaboration.OdtOperationReportEntry.MessageKey.get -> string?
+OdfKit.Collaboration.OdtOperationReportEntry.OdtOperationReportEntry(int sourceIndex, string? operationName, OdfKit.Collaboration.OdtOperationReplayStatus status, string? messageKey, string? message, string? reason) -> void
+OdfKit.Collaboration.OdtOperationReportEntry.OperationName.get -> string?
+OdfKit.Collaboration.OdtOperationReportEntry.Reason.get -> string?
+OdfKit.Collaboration.OdtOperationReportEntry.SourceIndex.get -> int
+OdfKit.Collaboration.OdtOperationReportEntry.Status.get -> OdfKit.Collaboration.OdtOperationReplayStatus
+OdfKit.Collaboration.OdtOperationSafetyOptions
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxAttributesLength.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxAttributesLength.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxBinaryLikeAttributeLength.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxBinaryLikeAttributeLength.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxDrawingAttributesLength.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxDrawingAttributesLength.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxJsonDepth.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxJsonDepth.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxJsonLength.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxJsonLength.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxListLevel.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxListLevel.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxOperationCount.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxOperationCount.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxPositionComponent.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxPositionComponent.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxSelectionLength.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxSelectionLength.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxTableCells.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxTableCells.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxTableColumns.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxTableColumns.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxTableRows.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxTableRows.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxTextLength.get -> int
+OdfKit.Collaboration.OdtOperationSafetyOptions.MaxTextLength.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.OdtOperationSafetyOptions() -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.RejectExternalResourceAttributes.get -> bool
+OdfKit.Collaboration.OdtOperationSafetyOptions.RejectExternalResourceAttributes.set -> void
+OdfKit.Collaboration.OdtOperationSafetyOptions.RejectScriptAndEventAttributes.get -> bool
+OdfKit.Collaboration.OdtOperationSafetyOptions.RejectScriptAndEventAttributes.set -> void
+OdfKit.Collaboration.OdtOperationsExporter
+OdfKit.Collaboration.OdtOperationsImporter
+OdfKit.Collaboration.OdtUnsupportedOperationPolicy
+OdfKit.Collaboration.OdtUnsupportedOperationPolicy.Ignore = 0 -> OdfKit.Collaboration.OdtUnsupportedOperationPolicy
+OdfKit.Collaboration.OdtUnsupportedOperationPolicy.RecordDiagnostic = 1 -> OdfKit.Collaboration.OdtUnsupportedOperationPolicy
+OdfKit.Collaboration.OdtUnsupportedOperationPolicy.Throw = 2 -> OdfKit.Collaboration.OdtUnsupportedOperationPolicy
+static OdfKit.Collaboration.OdtOperationCompatibilityOptions.CreateTdfCompatibility() -> OdfKit.Collaboration.OdtOperationCompatibilityOptions!
+static OdfKit.Collaboration.OdtOperationCompatibilityProfile.ExportOperations.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static OdfKit.Collaboration.OdtOperationCompatibilityProfile.ImportOperations.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static OdfKit.Collaboration.OdtOperationCompatibilityProfile.SupportsExport(string! operationName) -> bool
+static OdfKit.Collaboration.OdtOperationCompatibilityProfile.SupportsImport(string! operationName) -> bool
+static OdfKit.Collaboration.OdtOperationLog.Parse(string! json, OdfKit.Collaboration.OdtOperationCompatibilityOptions? options = null) -> OdfKit.Collaboration.OdtOperationLog!
+static OdfKit.Collaboration.OdtOperationsExporter.Export(OdfKit.Text.TextDocument! document, OdfKit.Collaboration.OdtOperationCompatibilityOptions? options = null) -> OdfKit.Collaboration.OdtOperationLog!
+static OdfKit.Collaboration.OdtOperationsExporter.ExportToJson(OdfKit.Text.TextDocument! document) -> string!
+static OdfKit.Collaboration.OdtOperationsExporter.ExportToJson(OdfKit.Text.TextDocument! document, OdfKit.Collaboration.OdtOperationCompatibilityOptions? options) -> string!
+static OdfKit.Collaboration.OdtOperationsImporter.Merge(OdfKit.Text.TextDocument! document, OdfKit.Collaboration.OdtOperationLog! operationLog, OdfKit.Collaboration.OdtOperationCompatibilityOptions? options) -> OdfKit.Collaboration.OdtOperationImportReport!
+static OdfKit.Collaboration.OdtOperationsImporter.Merge(OdfKit.Text.TextDocument! document, string! operationsJson) -> void
+static OdfKit.Collaboration.OdtOperationsImporter.Merge(OdfKit.Text.TextDocument! document, string! operationsJson, OdfKit.Collaboration.OdtOperationCompatibilityOptions? options) -> OdfKit.Collaboration.OdtOperationImportReport!
+static OdfKit.Collaboration.OdtOperationsImporter.Merge(string! operationsJson) -> OdfKit.Text.TextDocument!
+static OdfKit.Collaboration.OdtOperationsImporter.Merge(string! operationsJson, OdfKit.Collaboration.OdtOperationCompatibilityOptions? options, out OdfKit.Collaboration.OdtOperationImportReport! report) -> OdfKit.Text.TextDocument!

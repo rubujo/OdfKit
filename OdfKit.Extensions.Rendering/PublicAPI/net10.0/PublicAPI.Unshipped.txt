@@ -1,0 +1,43 @@
+﻿#nullable enable
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Csv = "csv" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Docx = "docx" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Html = "html" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Jpeg = "jpg" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Markdown = "md" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Pdf = "pdf" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Png = "png" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Pptx = "pptx" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Rtf = "rtf" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Svg = "svg" -> string!
+const OdfKit.Extensions.Rendering.LibreOfficeConversionFormats.Xlsx = "xlsx" -> string!
+OdfKit.Extensions.Rendering.ILibreOfficeConversionBackend
+OdfKit.Extensions.Rendering.ILibreOfficeConversionBackend.ConvertAsync(System.IO.Stream! input, string! inputExtension, string! convertTo, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+OdfKit.Extensions.Rendering.LibreOfficeConversionFormats
+OdfKit.Extensions.Rendering.LibreOfficeHttpRenderer
+OdfKit.Extensions.Rendering.LibreOfficeHttpRenderer.ConvertAsync(OdfKit.Core.OdfDocument! document, System.IO.Stream! outputStream, string! targetFormat, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OdfKit.Extensions.Rendering.LibreOfficeHttpRenderer.Dispose() -> void
+OdfKit.Extensions.Rendering.LibreOfficeHttpRenderer.LibreOfficeHttpRenderer(OdfKit.Extensions.Rendering.ILibreOfficeConversionBackend? backend = null, int maxConcurrentCalls = 4) -> void
+OdfKit.Extensions.Rendering.LibreOfficeRenderer
+OdfKit.Extensions.Rendering.LibreOfficeRenderer.Convert(OdfKit.Core.OdfDocument! document, string! outputPath, string! format) -> void
+OdfKit.Extensions.Rendering.LibreOfficeRenderer.ConvertFile(string! inputFilePath, string! outputPath, string! format) -> void
+OdfKit.Extensions.Rendering.LibreOfficeRenderer.LibreOfficePath.get -> string!
+OdfKit.Extensions.Rendering.LibreOfficeRenderer.LibreOfficePath.set -> void
+OdfKit.Extensions.Rendering.LibreOfficeRenderer.LibreOfficeRenderer() -> void
+OdfKit.Extensions.Rendering.LibreOfficeRenderer.Timeout.get -> System.TimeSpan
+OdfKit.Extensions.Rendering.LibreOfficeRenderer.Timeout.set -> void
+OdfKit.Extensions.Rendering.LibreOfficeRendererExtensions
+OdfKit.Extensions.Rendering.LocalProcessBackend
+OdfKit.Extensions.Rendering.LocalProcessBackend.ConvertAsync(System.IO.Stream! input, string! inputExtension, string! convertTo, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+OdfKit.Extensions.Rendering.LocalProcessBackend.LocalProcessBackend(OdfKit.Extensions.Rendering.LibreOfficeRenderer? renderer = null) -> void
+OdfKit.Extensions.Rendering.UnoserverRestBackend
+OdfKit.Extensions.Rendering.UnoserverRestBackend.ConvertAsync(System.IO.Stream! input, string! inputExtension, string! convertTo, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+OdfKit.Extensions.Rendering.UnoserverRestBackend.UnoserverRestBackend(string! endpoint = "http://localhost:2004/request", System.Net.Http.HttpClient? httpClient = null) -> void
+static OdfKit.Extensions.Rendering.LibreOfficeRenderer.GetInputExtension(OdfKit.Core.OdfDocument! document) -> string!
+static OdfKit.Extensions.Rendering.LibreOfficeRendererExtensions.ConvertToImage(this OdfKit.Core.OdfDocument! document, string! outputPath, string! format = "png") -> void
+static OdfKit.Extensions.Rendering.LibreOfficeRendererExtensions.ConvertToLibreOfficeFormat(this OdfKit.Core.OdfDocument! document, string! outputPath, string! format, OdfKit.Extensions.Rendering.LibreOfficeRenderer? renderer = null) -> void
+static OdfKit.Extensions.Rendering.LibreOfficeRendererExtensions.ConvertToLibreOfficeFormatAsync(this OdfKit.Core.OdfDocument! document, string! outputPath, string! format, OdfKit.Extensions.Rendering.LibreOfficeRenderer? renderer = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static OdfKit.Extensions.Rendering.LibreOfficeRendererExtensions.ConvertToPdf(this OdfKit.Core.OdfDocument! document, string! outputPath) -> void
+static OdfKit.Extensions.Rendering.LibreOfficeRendererExtensions.ConvertToPdf(this OdfKit.Core.OdfDocument! document, string! outputPath, OdfKit.Extensions.Rendering.LibreOfficeRenderer! renderer) -> void
+static OdfKit.Extensions.Rendering.LibreOfficeRendererExtensions.ConvertToPdfAsync(this OdfKit.Core.OdfDocument! document, string! outputPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+virtual OdfKit.Extensions.Rendering.LibreOfficeRenderer.ConvertAsync(OdfKit.Core.OdfDocument! document, string! outputPath, string! format, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+virtual OdfKit.Extensions.Rendering.LibreOfficeRenderer.ConvertFileAsync(string! inputFilePath, string! outputPath, string! format, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
