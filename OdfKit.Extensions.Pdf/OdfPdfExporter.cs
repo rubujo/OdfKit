@@ -169,6 +169,7 @@ public static class OdfPdfExporter
         var rootSink = new ContentSink(content);
         ConvertBlocks(odfDoc.BodyTextRoot, rootSink, context, 0);
         EmitNotes(context.Endnotes, rootSink, context, 12);
+        EmitPendingAnnotations(context.PendingAnnotations, rootSink, context);
         engine.Layout(content);
         return WriteDocument(odfDoc, engine, fonts, images);
     }
@@ -207,6 +208,22 @@ public static class OdfPdfExporter
                     + PdfCore.Number(x2) + " " + PdfCore.Number(y2) + "] /Border [0 0 0] /A << /S /URI /URI ("
                     + EscapeUri(PdfLayoutEngine.BuildUri(uri)) + ") >> >>");
                 annotations.Append(PdfBuilder.Ref(annotation)).Append(' ');
+            }
+
+            foreach ((double x1, double y1, double x2, double y2, string? author, string contents) in page.TextAnnotations)
+            {
+                var annotDict = new StringBuilder();
+                annotDict.Append("<< /Type /Annot /Subtype /Text /Rect [")
+                    .Append(PdfCore.Number(x1)).Append(' ').Append(PdfCore.Number(y1)).Append(' ')
+                    .Append(PdfCore.Number(x2)).Append(' ').Append(PdfCore.Number(y2))
+                    .Append("] /Name /Comment /C [1 0.9 0.3]");
+                if (!string.IsNullOrWhiteSpace(author))
+                {
+                    annotDict.Append(" /T ").Append(PdfCore.TextString(author!));
+                }
+
+                annotDict.Append(" /Contents ").Append(PdfCore.TextString(contents)).Append(" >>");
+                annotations.Append(PdfBuilder.Ref(builder.Add(annotDict.ToString()))).Append(' ');
             }
 
             var resources = new StringBuilder("<< ");
@@ -313,12 +330,20 @@ public static class OdfPdfExporter
 
         internal List<PendingNote> Endnotes { get; } = [];
 
+        internal List<PendingAnnotation> PendingAnnotations { get; } = [];
+
         internal bool InNote { get; set; }
 
+        internal bool InAnnotation { get; set; }
+
         internal int NextNoteNumber { get; set; } = 1;
+
+        internal int NextAnnotationNumber { get; set; } = 1;
     }
 
     private sealed record PendingNote(string Label, OdfNode Body);
+
+    private sealed record PendingAnnotation(string Label, string? Author, string? Date, OdfNode Container);
 
     // 頁面大小沿用 ODT 的預設頁面設定。
     private static (double Width, double Height) ReadPageSize(TextDocument document)
@@ -407,6 +432,22 @@ public static class OdfPdfExporter
             return;
         }
 
+        if (node.NamespaceUri == OdfNamespaces.Office)
+        {
+            if (node.LocalName == "annotation" && !context.InAnnotation)
+            {
+                AddBlockAnnotation(node, sink, context);
+            }
+
+            return;
+        }
+
+        if (node.NamespaceUri == OdfNamespaces.Draw)
+        {
+            ConvertDrawBlock(node, sink, context, listDepth);
+            return;
+        }
+
         if (node.NamespaceUri != OdfNamespaces.Text)
         {
             return;
@@ -461,6 +502,171 @@ public static class OdfPdfExporter
         }
 
         EmitNotes(context.PendingFootnotes, sink, context, 2);
+        EmitPendingAnnotations(context.PendingAnnotations, sink, context);
+    }
+
+    private static void ConvertDrawBlock(OdfNode node, BlockSink sink, ExportContext context, int listDepth)
+    {
+        if (node.LocalName == "frame")
+        {
+            OdfNode? image = node.Children.FirstOrDefault(
+                child => child.NamespaceUri == OdfNamespaces.Draw && child.LocalName == "image");
+            if (image is not null)
+            {
+                ParagraphBlock para = sink.AddParagraph(NormalStyle());
+                AddFrameImage(node, para, para.BaseStyle, context);
+                return;
+            }
+
+            OdfNode? textBox = node.Children.FirstOrDefault(
+                child => child.NamespaceUri == OdfNamespaces.Draw && child.LocalName == "text-box");
+            if (textBox is not null)
+            {
+                ConvertBlocks(textBox, sink, context, listDepth);
+            }
+
+            return;
+        }
+
+        if (IsSupportedBasicShape(node.LocalName))
+        {
+            ParagraphBlock para = sink.AddParagraph(NormalStyle());
+            para.SpaceBefore = 4;
+            para.SpaceAfter = 4;
+            para.Inlines.Add(BuildShapeInline(node, para.BaseStyle, context));
+        }
+    }
+
+    private static void AddBlockAnnotation(OdfNode annotation, BlockSink sink, ExportContext context)
+    {
+        (string? author, string? date, string bodyText) = ReadAnnotationInfo(annotation);
+        string marker = "[C" + context.NextAnnotationNumber.ToString(CultureInfo.InvariantCulture) + "]";
+        context.NextAnnotationNumber++;
+
+        var style = new RunStyle(null, NoteSize, false, false, false, null, null);
+        ParagraphBlock para = sink.AddParagraph(style);
+        para.SpaceBefore = 2;
+        para.SpaceAfter = 2;
+        string contents = string.IsNullOrEmpty(bodyText) ? marker : bodyText;
+        para.Inlines.Add(new TextAnnotationInline(marker, author, contents, style));
+
+        string header = FormatAnnotationHeader(author, date);
+        if (header.Length > 0)
+        {
+            AddSegmentedText(para, " " + header + ":", style, context);
+        }
+
+        if (bodyText.Length > 0)
+        {
+            AddSegmentedText(para, " " + bodyText, style, context);
+        }
+    }
+
+    private static void EmitPendingAnnotations(List<PendingAnnotation> pending, BlockSink sink, ExportContext context)
+    {
+        if (pending.Count == 0)
+        {
+            return;
+        }
+
+        context.InAnnotation = true;
+        try
+        {
+            bool first = true;
+            foreach (PendingAnnotation item in pending)
+            {
+                var style = new RunStyle(null, NoteSize, false, false, false, null, null);
+                ParagraphBlock para = sink.AddParagraph(style);
+                para.SpaceBefore = first ? 2 : 0;
+                para.SpaceAfter = 2;
+
+                string header = FormatAnnotationHeader(item.Author, item.Date);
+                string prefix = header.Length > 0 ? item.Label + " " + header + ": " : item.Label + " ";
+                AddSegmentedText(para, prefix, style, context);
+
+                bool firstParagraph = true;
+                foreach (OdfNode child in item.Container.Children)
+                {
+                    if (child.NodeType == OdfNodeType.Element && child.NamespaceUri == OdfNamespaces.Text &&
+                        child.LocalName is "p" or "h")
+                    {
+                        if (!firstParagraph)
+                        {
+                            AddSegmentedText(para, " ", style, context);
+                        }
+
+                        ConvertParagraphContent(child, para, style, context);
+                        firstParagraph = false;
+                    }
+                }
+
+                first = false;
+            }
+        }
+        finally
+        {
+            context.InAnnotation = false;
+            pending.Clear();
+        }
+    }
+
+    private static string FormatAnnotationHeader(string? author, string? date)
+    {
+        if (!string.IsNullOrEmpty(author) && !string.IsNullOrEmpty(date))
+        {
+            return author + " (" + date + ")";
+        }
+
+        return !string.IsNullOrEmpty(author) ? author! : date ?? string.Empty;
+    }
+
+    private static (string? Author, string? Date, string BodyText) ReadAnnotationInfo(OdfNode annotation)
+    {
+        string? author = null;
+        string? date = null;
+        var body = new StringBuilder();
+
+        foreach (OdfNode child in annotation.Children)
+        {
+            if (child.NodeType != OdfNodeType.Element)
+            {
+                continue;
+            }
+
+            if (child.NamespaceUri == OdfNamespaces.Dc)
+            {
+                string metaText = (child.TextContent ?? string.Empty).Trim();
+                if (metaText.Length > 0)
+                {
+                    if (child.LocalName == "creator" && author is null)
+                    {
+                        author = metaText;
+                    }
+                    else if (child.LocalName == "date" && date is null)
+                    {
+                        date = metaText;
+                    }
+                }
+
+                continue;
+            }
+
+            if (child.NamespaceUri == OdfNamespaces.Text && child.LocalName is "p" or "h")
+            {
+                string paraText = (child.TextContent ?? string.Empty).Trim();
+                if (paraText.Length > 0)
+                {
+                    if (body.Length > 0)
+                    {
+                        body.Append(' ');
+                    }
+
+                    body.Append(paraText);
+                }
+            }
+        }
+
+        return (author, date, body.ToString());
     }
 
     // 腳註接在引用它的區塊後面，以小字輸出；章節附註累積到文件結尾。
@@ -961,9 +1167,40 @@ public static class OdfPdfExporter
             return;
         }
 
-        if (child.NamespaceUri == OdfNamespaces.Draw && child.LocalName == "frame")
+        if (child.NamespaceUri == OdfNamespaces.Office)
         {
-            AddFrameImage(child, paragraph, style, context);
+            if (child.LocalName == "annotation" && !context.InAnnotation)
+            {
+                AddInlineAnnotation(child, paragraph, style, context);
+            }
+
+            return;
+        }
+
+        if (child.NamespaceUri == OdfNamespaces.Draw)
+        {
+            if (child.LocalName == "frame")
+            {
+                OdfNode? image = child.Children.FirstOrDefault(
+                    c => c.NamespaceUri == OdfNamespaces.Draw && c.LocalName == "image");
+                if (image is not null)
+                {
+                    AddFrameImage(child, paragraph, style, context);
+                    return;
+                }
+
+                OdfNode? textBox = child.Children.FirstOrDefault(
+                    c => c.NamespaceUri == OdfNamespaces.Draw && c.LocalName == "text-box");
+                if (textBox is not null)
+                {
+                    AddInlineTextBox(textBox, paragraph, style, context);
+                }
+            }
+            else if (IsSupportedBasicShape(child.LocalName))
+            {
+                paragraph.Inlines.Add(BuildShapeInline(child, style, context));
+            }
+
             return;
         }
 
@@ -1088,14 +1325,270 @@ public static class OdfPdfExporter
 
     private static PdfColor? ParseHexColor(string? text)
     {
-        if (string.IsNullOrEmpty(text) || text![0] != '#' || text.Length != 7)
+        if (string.IsNullOrWhiteSpace(text))
         {
             return null;
         }
 
-        return TryParseHex(text, out int rgb)
+        string trimmed = text!.Trim();
+        if (trimmed[0] != '#')
+        {
+            return null;
+        }
+
+        if (trimmed.Length == 4 && TryParseHex(trimmed, out int rgb12))
+        {
+            int r = (rgb12 >> 8) & 0xF;
+            int g = (rgb12 >> 4) & 0xF;
+            int b = rgb12 & 0xF;
+            return new PdfColor(((r << 4) | r) / 255.0, ((g << 4) | g) / 255.0, ((b << 4) | b) / 255.0);
+        }
+
+        if (trimmed.Length != 7)
+        {
+            return null;
+        }
+
+        return TryParseHex(trimmed, out int rgb)
             ? new PdfColor(((rgb >> 16) & 0xFF) / 255.0, ((rgb >> 8) & 0xFF) / 255.0, (rgb & 0xFF) / 255.0)
             : null;
+    }
+
+    private static void AddInlineAnnotation(OdfNode annotation, ParagraphBlock paragraph, RunStyle style, ExportContext context)
+    {
+        if (context.InAnnotation || context.InNote)
+        {
+            return;
+        }
+
+        (string? author, string? date, string bodyText) = ReadAnnotationInfo(annotation);
+        string marker = "[C" + context.NextAnnotationNumber.ToString(CultureInfo.InvariantCulture) + "]";
+        context.NextAnnotationNumber++;
+
+        RunStyle small = style.With(false, false, false, null, Math.Max(6, style.Size * 0.7));
+        string contents = string.IsNullOrEmpty(bodyText) ? marker : bodyText;
+        paragraph.Inlines.Add(new TextAnnotationInline(marker, author, contents, small));
+        context.PendingAnnotations.Add(new PendingAnnotation(marker, author, date, annotation));
+    }
+
+    private static void AddInlineTextBox(OdfNode textBox, ParagraphBlock paragraph, RunStyle style, ExportContext context)
+    {
+        bool first = true;
+        foreach (OdfNode child in textBox.Children)
+        {
+            if (child.NodeType != OdfNodeType.Element || child.NamespaceUri != OdfNamespaces.Text ||
+                child.LocalName is not ("p" or "h"))
+            {
+                continue;
+            }
+
+            if (!first)
+            {
+                AddSegmentedText(paragraph, " ", style, context);
+            }
+
+            ConvertParagraphContent(child, paragraph, style, context);
+            first = false;
+        }
+    }
+
+    private static bool IsSupportedBasicShape(string localName) =>
+        localName is "rect" or "ellipse" or "circle" or "line" or "custom-shape";
+
+    private static ShapeInline BuildShapeInline(OdfNode shape, RunStyle style, ExportContext context)
+    {
+        const double DefaultWidth = 72.0;
+        const double DefaultHeight = 36.0;
+
+        (PdfColor? fill, PdfColor? stroke, double strokeWidth) = ResolveShapeColors(context.Document, shape);
+        string? label = ReadShapeLabel(shape);
+        RunStyle labelStyle = style.WithFont(context.DefaultFont);
+
+        if (shape.LocalName == "line")
+        {
+            double rawX1 = ParseLengthToPoints(shape.GetAttribute("x1", OdfNamespaces.Svg)) ?? 0;
+            double rawY1 = ParseLengthToPoints(shape.GetAttribute("y1", OdfNamespaces.Svg)) ?? 0;
+            double rawX2 = ParseLengthToPoints(shape.GetAttribute("x2", OdfNamespaces.Svg)) ?? DefaultWidth;
+            double rawY2 = ParseLengthToPoints(shape.GetAttribute("y2", OdfNamespaces.Svg)) ?? 0;
+            double minX = Math.Min(rawX1, rawX2);
+            double minY = Math.Min(rawY1, rawY2);
+            double rawW = Math.Max(2.0, Math.Abs(rawX2 - rawX1));
+            double rawH = Math.Max(2.0, Math.Abs(rawY2 - rawY1));
+            double scale = Math.Min(1.0, Math.Min(context.ContentWidth / rawW, context.ContentHeight / rawH));
+            return new ShapeInline(
+                PdfShapeKind.Line,
+                rawW * scale,
+                rawH * scale,
+                null,
+                stroke ?? PdfColor.Black,
+                strokeWidth,
+                (rawX1 - minX) * scale,
+                (rawY1 - minY) * scale,
+                (rawX2 - minX) * scale,
+                (rawY2 - minY) * scale,
+                label,
+                labelStyle);
+        }
+
+        double width = ParsePositiveLengthToPoints(shape.GetAttribute("width", OdfNamespaces.Svg)) ?? DefaultWidth;
+        double height = ParsePositiveLengthToPoints(shape.GetAttribute("height", OdfNamespaces.Svg)) ?? DefaultHeight;
+        double shapeScale = Math.Min(1.0, Math.Min(context.ContentWidth / width, context.ContentHeight / height));
+        width *= shapeScale;
+        height *= shapeScale;
+
+        PdfShapeKind kind = PdfShapeKind.Rectangle;
+        if (shape.LocalName is "ellipse" or "circle")
+        {
+            kind = PdfShapeKind.Ellipse;
+        }
+        else if (shape.LocalName == "custom-shape")
+        {
+            OdfNode? geometry = shape.Children.FirstOrDefault(
+                c => c.NodeType == OdfNodeType.Element && c.NamespaceUri == OdfNamespaces.Draw && c.LocalName == "enhanced-geometry");
+            string? shapeType = geometry?.GetAttribute("type", OdfNamespaces.Draw);
+            kind = shapeType switch
+            {
+                "ellipse" => PdfShapeKind.Ellipse,
+                "diamond" => PdfShapeKind.Diamond,
+                _ => PdfShapeKind.Rectangle,
+            };
+        }
+
+        return new ShapeInline(kind, width, height, fill, stroke, strokeWidth, 0, 0, 0, 0, label, labelStyle);
+    }
+
+    private static (PdfColor? Fill, PdfColor? Stroke, double StrokeWidth) ResolveShapeColors(TextDocument document, OdfNode shape)
+    {
+        PdfColor? fill = null;
+        PdfColor? stroke = PdfColor.Black;
+        double strokeWidth = 1.0;
+
+        string? styleName = shape.GetAttribute("style-name", OdfNamespaces.Draw);
+        if (string.IsNullOrWhiteSpace(styleName))
+        {
+            return (fill, stroke, strokeWidth);
+        }
+
+        string? fillMode = document.StyleEngine.GetStyleProperty(styleName!, "fill", OdfNamespaces.Draw, "graphic");
+        if (!string.Equals(fillMode, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            string? fillColor = document.StyleEngine.GetStyleProperty(styleName!, "fill-color", OdfNamespaces.Draw, "graphic");
+            fill = ParseHexColor(fillColor);
+            if (fill is null && string.Equals(fillMode, "solid", StringComparison.OrdinalIgnoreCase))
+            {
+                fill = new PdfColor(0.9, 0.9, 0.9);
+            }
+        }
+
+        string? strokeMode = document.StyleEngine.GetStyleProperty(styleName!, "stroke", OdfNamespaces.Draw, "graphic");
+        if (string.Equals(strokeMode, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            stroke = null;
+        }
+        else
+        {
+            string? strokeColor = document.StyleEngine.GetStyleProperty(styleName!, "stroke-color", OdfNamespaces.Svg, "graphic");
+            stroke = ParseHexColor(strokeColor) ?? stroke;
+        }
+
+        double? widthPts = ParsePositiveLengthToPoints(document.StyleEngine.GetStyleProperty(styleName!, "stroke-width", OdfNamespaces.Svg, "graphic"));
+        if (widthPts is double sw)
+        {
+            strokeWidth = sw;
+        }
+
+        return (fill, stroke, strokeWidth);
+    }
+
+    private static string? ReadShapeLabel(OdfNode shape)
+    {
+        var sb = new StringBuilder();
+        foreach (OdfNode child in shape.Children)
+        {
+            if (child.NodeType != OdfNodeType.Element || child.NamespaceUri != OdfNamespaces.Text ||
+                child.LocalName is not ("p" or "h"))
+            {
+                continue;
+            }
+
+            string text = (child.TextContent ?? string.Empty).Trim();
+            if (text.Length > 0)
+            {
+                if (sb.Length > 0)
+                {
+                    sb.Append(' ');
+                }
+
+                sb.Append(text);
+            }
+        }
+
+        return sb.Length > 0 ? sb.ToString() : null;
+    }
+
+    private static double? ParsePositiveLengthToPoints(string? text)
+    {
+        double? pts = ParseLengthToPoints(text);
+        return pts is double value && value > 0 ? value : null;
+    }
+
+    private static double? ParseLengthToPoints(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        string trimmed = text!.Trim();
+        double factor;
+        int unitLength;
+        if (trimmed.EndsWith("cm", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = PdfLayoutEngine.PointsPerCentimeter;
+            unitLength = 2;
+        }
+        else if (trimmed.EndsWith("mm", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = PdfLayoutEngine.PointsPerCentimeter / 10.0;
+            unitLength = 2;
+        }
+        else if (trimmed.EndsWith("in", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 72.0;
+            unitLength = 2;
+        }
+        else if (trimmed.EndsWith("pt", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 1.0;
+            unitLength = 2;
+        }
+        else if (trimmed.EndsWith("pc", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 12.0;
+            unitLength = 2;
+        }
+        else if (trimmed.EndsWith("px", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 0.75;
+            unitLength = 2;
+        }
+        else
+        {
+            factor = 1.0;
+            unitLength = 0;
+        }
+
+#if NETSTANDARD2_0
+        string numeric = unitLength == 0 ? trimmed : trimmed.Substring(0, trimmed.Length - unitLength);
+        return double.TryParse(numeric, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+            ? value * factor
+            : null;
+#else
+        ReadOnlySpan<char> numeric = unitLength == 0 ? trimmed.AsSpan() : trimmed.AsSpan(0, trimmed.Length - unitLength);
+        return double.TryParse(numeric, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+            ? value * factor
+            : null;
+#endif
     }
 
     // 長度字串去掉兩個字元的單位後解析數字；net 目標用範圍型多載避免配置子字串。

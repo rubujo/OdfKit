@@ -6,6 +6,8 @@
 
 - **核心套件移除 `CSharpMath` 預發行相依**：改以淨室實作的有界遞迴下降剖析器 `OdfLatexParser`（依 W3C MathML 3.0 Presentation Markup 規格，限制 65,536 字元／64 層巢狀／16,384 節點）取代 `CSharpMath 1.0.0-pre.2`，消除核心 `OdfKit` 的 NuGet 預發行相依（`NU5104`）。
 - **全面補齊 21 個 NuGet 套件 `PublicApiAnalyzers` 覆蓋**：為剩餘 7 個 `OdfKit.Extensions.*` 套件（`Html`、`Pdf`、`Imaging`、`Ooxml`、`Rendering`、`Rdf`、`Collaboration`）啟用 `Microsoft.CodeAnalysis.PublicApiAnalyzers` 與雙 TFM `PublicAPI.Unshipped.txt` 基線，並將 `OdfKit.Extensions.Html` 與 `OdfKit.Extensions.Pdf` 的 9 個可選參數方法展開為明確多載鏈（`RS0026`）；維持 `0.0.1` 未發布狀態。
+- **強化 HTML／PDF 匯出註解與基本繪圖圖形支援**：`OdfHtmlExporter` 與 `OdfPdfExporter` 支援匯出 `office:annotation`（含作者、日期、行內／區塊批註與原生 PDF `/Subtype /Text` 註解）、`draw:frame/draw:text-box` 文字方塊，以及基本 `draw:rect`、`draw:ellipse`／`draw:circle`、`draw:line`、`draw:custom-shape`（含形狀填色／框線與內文標籤）。
+- **實作 MathML 2.0／3.0 文法檢核（`EXEMPT-001`）**：新增淨室 `OdfMathMlValidator`（`ODF3151`），依 ODF 1.0～1.4 版本驗證裸 `math:math` 與嵌入 `draw:object`/`office:formula` 內的命名空間、元素配置、表現與內容標記元數（`mfrac`、`mroot`、`msubsup`、`mmultiscripts`、`mtable`、`semantics`、`piecewise` 等）及屬性／型別規則，並移除裸 `math:math` 原本的 `ODF3103` 豁免警告。
 - **強化 ODF 合規參照與 XML Schema facet 語義（`GAP-001`／`GAP-002`）**：新增同串流 `IDREF`/`IDREFS` 解析（`ODF3144`）、樣式名稱與 family 唯一性警告（`ODF3145`）、具名範圍唯一性（`ODF3146`），以及跨封裝串流 `master-page`／`page-layout`／`font-face`／樣式參照檢查（`ODF3147`～`ODF3150`）並修正 `OdfDocumentFactory`/`DrawingDocument` 預設樣板遺漏；同時建立 2,885 筆 Jing 20241231 差異測試基準，修復 `anyURI`、空 `NCName`/`NMTOKEN` 擲錯與 regex UTF-16 代理對處理，並改善 `float`/`double` 科學記號與 `enumeration` 值空間比對。
 
 ## 0.0.1 - 2026-10-20

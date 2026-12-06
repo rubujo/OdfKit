@@ -81,6 +81,64 @@ internal sealed class ImageInline(string resourceName, double width, double heig
     internal string? Link { get; } = link;
 }
 
+internal enum PdfShapeKind
+{
+    Rectangle,
+    Ellipse,
+    Line,
+    Diamond,
+}
+
+internal sealed class ShapeInline(
+    PdfShapeKind kind,
+    double width,
+    double height,
+    PdfColor? fillColor,
+    PdfColor? strokeColor,
+    double strokeWidth,
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    string? label,
+    RunStyle labelStyle) : PdfInline
+{
+    internal PdfShapeKind Kind { get; } = kind;
+
+    internal double Width { get; } = width;
+
+    internal double Height { get; } = height;
+
+    internal PdfColor? FillColor { get; } = fillColor;
+
+    internal PdfColor? StrokeColor { get; } = strokeColor;
+
+    internal double StrokeWidth { get; } = strokeWidth;
+
+    internal double X1 { get; } = x1;
+
+    internal double Y1 { get; } = y1;
+
+    internal double X2 { get; } = x2;
+
+    internal double Y2 { get; } = y2;
+
+    internal string? Label { get; } = label;
+
+    internal RunStyle LabelStyle { get; } = labelStyle;
+}
+
+internal sealed class TextAnnotationInline(string marker, string? author, string contents, RunStyle style) : PdfInline
+{
+    internal string Marker { get; } = marker;
+
+    internal string? Author { get; } = author;
+
+    internal string Contents { get; } = contents;
+
+    internal RunStyle Style { get; } = style;
+}
+
 internal sealed class ParagraphBlock(RunStyle baseStyle)
 {
     internal List<PdfInline> Inlines { get; } = [];

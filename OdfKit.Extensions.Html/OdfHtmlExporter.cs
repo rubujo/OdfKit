@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -53,7 +55,12 @@ public static class OdfHtmlExporter
         "p{margin:0.5em 0;}" +
         "table{border-collapse:collapse;width:100%;}" +
         "td,th{border:1px solid #ccc;padding:0.4em 0.8em;}" +
-        "th{background:#f0f0f0;}";
+        "th{background:#f0f0f0;}" +
+        "aside.odf-annotation{border-left:3px solid #f0b429;background:#fffbea;padding:0.5em 0.8em;margin:0.6em 0;font-size:0.92em;}" +
+        "span.odf-annotation{background:#fff3bf;border-bottom:1px dotted #d97706;padding:0 0.25em;font-size:0.9em;}" +
+        ".odf-textbox{border:1px solid #cbd5e1;padding:0.5em 0.8em;margin:0.6em 0;}" +
+        ".odf-shape-block{margin:0.6em 0;}" +
+        "svg.odf-shape{vertical-align:middle;max-width:100%;}";
 
     /// <summary>
     /// Exports the specified text document as HTML.
@@ -102,19 +109,42 @@ public static class OdfHtmlExporter
 
     private const int MaxRepeatedCells = 200;
     private const int MaxEmbeddedImageBytes = 5 * 1024 * 1024;
+    private const double DefaultShapeWidthPoints = 72.0;
+    private const double DefaultShapeHeightPoints = 36.0;
 
-    private static void ConvertBodyNodes(TextDocument document, OdfNode odfNode, StringBuilder sb)
+    private static void ConvertBodyNodes(TextDocument document, OdfNode odfNode, StringBuilder sb, bool inAnnotation = false)
     {
         foreach (var child in odfNode.Children)
         {
-            ConvertBodyNode(document, child, sb);
+            ConvertBodyNode(document, child, sb, inAnnotation);
         }
     }
 
-    private static void ConvertBodyNode(TextDocument document, OdfNode child, StringBuilder sb)
+    private static void ConvertBodyNode(TextDocument document, OdfNode child, StringBuilder sb, bool inAnnotation = false)
     {
         if (child.NodeType != OdfNodeType.Element)
         {
+            return;
+        }
+
+        if (child.NamespaceUri == OdfNamespaces.Dc)
+        {
+            return;
+        }
+
+        if (child.NamespaceUri == OdfNamespaces.Office)
+        {
+            if (child.LocalName == "annotation" && !inAnnotation)
+            {
+                AppendBlockAnnotation(document, child, sb);
+            }
+
+            return;
+        }
+
+        if (child.NamespaceUri == OdfNamespaces.Draw)
+        {
+            ConvertDrawBlockNode(document, child, sb, inAnnotation);
             return;
         }
 
@@ -122,7 +152,7 @@ public static class OdfHtmlExporter
         {
             if (child.LocalName == "table")
             {
-                ConvertTable(document, child, sb);
+                ConvertTable(document, child, sb, inAnnotation);
             }
 
             return;
@@ -130,7 +160,7 @@ public static class OdfHtmlExporter
 
         if (child.NamespaceUri != OdfNamespaces.Text)
         {
-            ConvertBodyNodes(document, child, sb);
+            ConvertBodyNodes(document, child, sb, inAnnotation);
             return;
         }
 
@@ -143,7 +173,7 @@ public static class OdfHtmlExporter
                     sb.Append('<').Append('h').Append(level);
                     AppendBlockStyleAttribute(document, child, sb);
                     sb.Append('>');
-                    ConvertParagraphContent(document, child, sb);
+                    ConvertParagraphContent(document, child, sb, inAnnotation);
                     sb.Append("</h").Append(level).Append('>');
                     break;
                 }
@@ -152,12 +182,12 @@ public static class OdfHtmlExporter
                     sb.Append("<p");
                     AppendBlockStyleAttribute(document, child, sb);
                     sb.Append('>');
-                    ConvertParagraphContent(document, child, sb);
+                    ConvertParagraphContent(document, child, sb, inAnnotation);
                     sb.Append("</p>");
                     break;
                 }
             case "list":
-                ConvertList(document, child, sb, 0, null);
+                ConvertList(document, child, sb, 0, null, inAnnotation);
                 break;
             case "tracked-changes":
             case "table-of-content-source":
@@ -166,7 +196,7 @@ public static class OdfHtmlExporter
                 break;
             default:
                 // 區段、目錄、索引等容器：輸出其內容（目錄項目與索引本文）。
-                ConvertBodyNodes(document, child, sb);
+                ConvertBodyNodes(document, child, sb, inAnnotation);
                 break;
         }
     }
@@ -176,7 +206,7 @@ public static class OdfHtmlExporter
     /// <summary>
     /// 轉換 <c>text:list</c>：依清單樣式決定 <c>ul</c> 或 <c>ol</c>（取該層的樣式），項目內的段落、巢狀清單與表格依序輸出。
     /// </summary>
-    private static void ConvertList(TextDocument document, OdfNode list, StringBuilder sb, int level, string? inheritedStyleName)
+    private static void ConvertList(TextDocument document, OdfNode list, StringBuilder sb, int level, string? inheritedStyleName, bool inAnnotation = false)
     {
         string? styleName = list.GetAttribute("style-name", OdfNamespaces.Text) ?? inheritedStyleName;
         OdfNode? levelStyle = FindListLevelStyle(document, styleName, level + 1);
@@ -225,19 +255,19 @@ public static class OdfHtmlExporter
 
                 if (content.NamespaceUri == OdfNamespaces.Text && content.LocalName == "list")
                 {
-                    ConvertList(document, content, sb, level + 1, styleName);
+                    ConvertList(document, content, sb, level + 1, styleName, inAnnotation);
                 }
                 else if (content.NamespaceUri == OdfNamespaces.Text && (content.LocalName == "p" || content.LocalName == "h"))
                 {
                     // 項目的第一個段落直接內嵌在 li 中；之後的段落才各自成為區塊，避免每個項目多出一個空白段距。
                     if (firstBlock)
                     {
-                        ConvertParagraphContent(document, content, sb);
+                        ConvertParagraphContent(document, content, sb, inAnnotation);
                     }
                     else
                     {
                         sb.Append("<p>");
-                        ConvertParagraphContent(document, content, sb);
+                        ConvertParagraphContent(document, content, sb, inAnnotation);
                         sb.Append("</p>");
                     }
 
@@ -245,7 +275,7 @@ public static class OdfHtmlExporter
                 }
                 else
                 {
-                    ConvertBodyNode(document, content, sb);
+                    ConvertBodyNode(document, content, sb, inAnnotation);
                     firstBlock = false;
                 }
             }
@@ -304,7 +334,7 @@ public static class OdfHtmlExporter
     /// 轉換 <c>table:table</c>：標題列輸出為 <c>th</c>，合併儲存格轉為 <c>colspan</c>、<c>rowspan</c>，
     /// 被覆蓋的儲存格略過，重複列與重複欄展開（有上限，避免整列重複數百萬次的空白列）。
     /// </summary>
-    private static void ConvertTable(TextDocument document, OdfNode table, StringBuilder sb)
+    private static void ConvertTable(TextDocument document, OdfNode table, StringBuilder sb, bool inAnnotation = false)
     {
         sb.Append("<table>");
         foreach (OdfNode part in table.Children)
@@ -319,7 +349,7 @@ public static class OdfHtmlExporter
                 sb.Append("<thead>");
                 foreach (OdfNode row in part.Children)
                 {
-                    ConvertTableRow(document, row, sb, header: true);
+                    ConvertTableRow(document, row, sb, header: true, inAnnotation);
                 }
 
                 sb.Append("</thead>");
@@ -328,19 +358,19 @@ public static class OdfHtmlExporter
             {
                 foreach (OdfNode row in part.Children)
                 {
-                    ConvertTableRow(document, row, sb, header: false);
+                    ConvertTableRow(document, row, sb, header: false, inAnnotation);
                 }
             }
             else if (part.LocalName == "table-row")
             {
-                ConvertTableRow(document, part, sb, header: false);
+                ConvertTableRow(document, part, sb, header: false, inAnnotation);
             }
         }
 
         sb.Append("</table>");
     }
 
-    private static void ConvertTableRow(TextDocument document, OdfNode row, StringBuilder sb, bool header)
+    private static void ConvertTableRow(TextDocument document, OdfNode row, StringBuilder sb, bool header, bool inAnnotation = false)
     {
         if (row.NamespaceUri != OdfNamespaces.Table || row.LocalName != "table-row")
         {
@@ -369,7 +399,7 @@ public static class OdfHtmlExporter
 
             int columnRepeat = ReadRepeat(cell, "number-columns-repeated", MaxRepeatedCells);
             var cellHtml = new StringBuilder();
-            ConvertBodyNodes(document, cell, cellHtml);
+            ConvertBodyNodes(document, cell, cellHtml, inAnnotation);
             if (cellHtml.Length > 0)
             {
                 anyContent = true;
@@ -413,7 +443,7 @@ public static class OdfHtmlExporter
 
     // ---------- 行內內容 ----------
 
-    private static void ConvertParagraphContent(TextDocument document, OdfNode para, StringBuilder sb)
+    private static void ConvertParagraphContent(TextDocument document, OdfNode para, StringBuilder sb, bool inAnnotation = false)
     {
         bool wroteContent = false;
         foreach (var child in para.Children)
@@ -425,11 +455,35 @@ public static class OdfHtmlExporter
                 continue;
             }
 
+            if (child.NamespaceUri == OdfNamespaces.Office)
+            {
+                if (child.LocalName == "annotation" && !inAnnotation)
+                {
+                    wroteContent |= AppendInlineAnnotation(document, child, sb);
+                }
+
+                continue;
+            }
+
             if (child.NamespaceUri != OdfNamespaces.Text)
             {
-                if (child.NamespaceUri == OdfNamespaces.Draw && child.LocalName == "frame")
+                if (child.NamespaceUri == OdfNamespaces.Draw)
                 {
-                    wroteContent |= AppendImage(document, child, sb);
+                    if (child.LocalName == "frame")
+                    {
+                        if (!AppendImage(document, child, sb))
+                        {
+                            wroteContent |= AppendInlineTextBox(document, child, sb, inAnnotation);
+                        }
+                        else
+                        {
+                            wroteContent = true;
+                        }
+                    }
+                    else if (IsSupportedBasicShape(child.LocalName))
+                    {
+                        wroteContent |= AppendShape(document, child, sb);
+                    }
                 }
 
                 continue;
@@ -441,7 +495,7 @@ public static class OdfHtmlExporter
                     sb.Append("<span");
                     AppendInlineStyleAttribute(document, child, sb);
                     sb.Append('>');
-                    ConvertParagraphContent(document, child, sb);
+                    ConvertParagraphContent(document, child, sb, inAnnotation);
                     sb.Append("</span>");
                     wroteContent = true;
                     break;
@@ -451,13 +505,13 @@ public static class OdfHtmlExporter
                         if (IsSafeHref(href))
                         {
                             sb.Append("<a href=\"").Append(WebUtility.HtmlEncode(href!)).Append("\">");
-                            ConvertParagraphContent(document, child, sb);
+                            ConvertParagraphContent(document, child, sb, inAnnotation);
                             sb.Append("</a>");
                         }
                         else
                         {
                             // 目標為 javascript: 等不安全的協定時只保留連結文字。
-                            ConvertParagraphContent(document, child, sb);
+                            ConvertParagraphContent(document, child, sb, inAnnotation);
                         }
 
                         wroteContent = true;
@@ -758,6 +812,553 @@ public static class OdfHtmlExporter
             declarations.Add(propertyName + ":" + value);
         }
     }
+
+    // ---------- 註解與繪圖圖形 ----------
+
+    private static void ConvertDrawBlockNode(TextDocument document, OdfNode node, StringBuilder sb, bool inAnnotation)
+    {
+        if (node.LocalName == "frame")
+        {
+            var imageBuilder = new StringBuilder();
+            if (AppendImage(document, node, imageBuilder))
+            {
+                sb.Append("<p>").Append(imageBuilder).Append("</p>");
+                return;
+            }
+
+            OdfNode? textBox = FindDrawChild(node, "text-box");
+            if (textBox is not null)
+            {
+                sb.Append("<div class=\"odf-textbox\">");
+                ConvertBodyNodes(document, textBox, sb, inAnnotation);
+                sb.Append("</div>");
+            }
+
+            return;
+        }
+
+        if (IsSupportedBasicShape(node.LocalName))
+        {
+            sb.Append("<div class=\"odf-shape-block\">");
+            AppendShape(document, node, sb);
+            sb.Append("</div>");
+        }
+    }
+
+    private static bool AppendInlineTextBox(TextDocument document, OdfNode frame, StringBuilder sb, bool inAnnotation)
+    {
+        OdfNode? textBox = FindDrawChild(frame, "text-box");
+        if (textBox is null)
+        {
+            return false;
+        }
+
+        var inner = new StringBuilder();
+        bool first = true;
+        foreach (OdfNode child in textBox.Children)
+        {
+            if (child.NodeType != OdfNodeType.Element || child.NamespaceUri != OdfNamespaces.Text ||
+                child.LocalName is not ("p" or "h"))
+            {
+                continue;
+            }
+
+            if (!first)
+            {
+                inner.Append(' ');
+            }
+
+            ConvertParagraphContent(document, child, inner, inAnnotation);
+            first = false;
+        }
+
+        if (inner.Length == 0)
+        {
+            return false;
+        }
+
+        sb.Append("<span class=\"odf-textbox\">").Append(inner).Append("</span>");
+        return true;
+    }
+
+    private static void AppendBlockAnnotation(TextDocument document, OdfNode annotation, StringBuilder sb)
+    {
+        (string? author, string? date) = ReadAnnotationMetadata(annotation);
+        sb.Append("<aside class=\"odf-annotation\" data-odf-annotation=\"true\"");
+        AppendAnnotationAttributes(author, date, sb);
+        sb.Append('>');
+        if (!string.IsNullOrEmpty(author) || !string.IsNullOrEmpty(date))
+        {
+            sb.Append("<header>");
+            if (!string.IsNullOrEmpty(author))
+            {
+                sb.Append("<strong>").Append(WebUtility.HtmlEncode(author)).Append("</strong>");
+            }
+
+            if (!string.IsNullOrEmpty(date))
+            {
+                if (!string.IsNullOrEmpty(author))
+                {
+                    sb.Append(' ');
+                }
+
+                sb.Append("<time>").Append(WebUtility.HtmlEncode(date)).Append("</time>");
+            }
+
+            sb.Append("</header>");
+        }
+
+        ConvertBodyNodes(document, annotation, sb, inAnnotation: true);
+        sb.Append("</aside>");
+    }
+
+    private static bool AppendInlineAnnotation(TextDocument document, OdfNode annotation, StringBuilder sb)
+    {
+        (string? author, string? date) = ReadAnnotationMetadata(annotation);
+        var body = new StringBuilder();
+        bool first = true;
+        foreach (OdfNode child in annotation.Children)
+        {
+            if (child.NodeType != OdfNodeType.Element || child.NamespaceUri == OdfNamespaces.Dc)
+            {
+                continue;
+            }
+
+            if (child.NamespaceUri == OdfNamespaces.Text && child.LocalName is "p" or "h")
+            {
+                if (!first)
+                {
+                    body.Append(' ');
+                }
+
+                ConvertParagraphContent(document, child, body, inAnnotation: true);
+                first = false;
+            }
+        }
+
+        if (body.Length == 0 && string.IsNullOrEmpty(author))
+        {
+            return false;
+        }
+
+        sb.Append("<span class=\"odf-annotation\" data-odf-annotation=\"true\"");
+        AppendAnnotationAttributes(author, date, sb);
+        sb.Append('>');
+        if (!string.IsNullOrEmpty(author))
+        {
+            sb.Append("<strong>").Append(WebUtility.HtmlEncode(author)).Append("</strong>");
+            if (body.Length > 0)
+            {
+                sb.Append(": ");
+            }
+        }
+
+        sb.Append(body);
+        sb.Append("</span>");
+        return true;
+    }
+
+    private static (string? Author, string? Date) ReadAnnotationMetadata(OdfNode annotation)
+    {
+        string? author = null;
+        string? date = null;
+        foreach (OdfNode child in annotation.Children)
+        {
+            if (child.NodeType != OdfNodeType.Element || child.NamespaceUri != OdfNamespaces.Dc)
+            {
+                continue;
+            }
+
+            string trimmed = (child.TextContent ?? string.Empty).Trim();
+            if (trimmed.Length == 0)
+            {
+                continue;
+            }
+
+            if (child.LocalName == "creator" && author is null)
+            {
+                author = trimmed;
+            }
+            else if (child.LocalName == "date" && date is null)
+            {
+                date = trimmed;
+            }
+        }
+
+        return (author, date);
+    }
+
+    private static void AppendAnnotationAttributes(string? author, string? date, StringBuilder sb)
+    {
+        if (!string.IsNullOrEmpty(author))
+        {
+            sb.Append(" data-author=\"").Append(WebUtility.HtmlEncode(author)).Append('"');
+        }
+
+        if (!string.IsNullOrEmpty(date))
+        {
+            sb.Append(" data-date=\"").Append(WebUtility.HtmlEncode(date)).Append('"');
+        }
+
+        string? title = BuildAnnotationTitle(author, date);
+        if (!string.IsNullOrEmpty(title))
+        {
+            sb.Append(" title=\"").Append(WebUtility.HtmlEncode(title)).Append('"');
+        }
+    }
+
+    private static string? BuildAnnotationTitle(string? author, string? date)
+    {
+        if (!string.IsNullOrEmpty(author) && !string.IsNullOrEmpty(date))
+        {
+            return author + " (" + date + ")";
+        }
+
+        return !string.IsNullOrEmpty(author) ? author : date;
+    }
+
+    private static bool IsSupportedBasicShape(string localName) =>
+        localName is "rect" or "ellipse" or "circle" or "line" or "custom-shape";
+
+    private static OdfNode? FindDrawChild(OdfNode parent, string localName)
+    {
+        foreach (OdfNode child in parent.Children)
+        {
+            if (child.NodeType == OdfNodeType.Element &&
+                child.NamespaceUri == OdfNamespaces.Draw &&
+                child.LocalName == localName)
+            {
+                return child;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool AppendShape(TextDocument document, OdfNode shape, StringBuilder sb)
+    {
+        (string fill, string stroke, string strokeWidth) = ResolveShapePresentation(document, shape);
+        double width;
+        double height;
+
+        if (shape.LocalName == "line")
+        {
+            double rawX1 = ParseLengthToPoints(shape.GetAttribute("x1", OdfNamespaces.Svg)) ?? 0;
+            double rawY1 = ParseLengthToPoints(shape.GetAttribute("y1", OdfNamespaces.Svg)) ?? 0;
+            double rawX2 = ParseLengthToPoints(shape.GetAttribute("x2", OdfNamespaces.Svg)) ?? DefaultShapeWidthPoints;
+            double rawY2 = ParseLengthToPoints(shape.GetAttribute("y2", OdfNamespaces.Svg)) ?? 0;
+            double minX = Math.Min(rawX1, rawX2);
+            double minY = Math.Min(rawY1, rawY2);
+            width = Math.Max(2.0, Math.Abs(rawX2 - rawX1));
+            height = Math.Max(2.0, Math.Abs(rawY2 - rawY1));
+            double pad = 2.0;
+            double viewWidth = width + (pad * 2);
+            double viewHeight = height + (pad * 2);
+
+            sb.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"odf-shape\" role=\"img\" width=\"")
+                .Append(FormatSvgNumber(viewWidth)).Append("pt\" height=\"")
+                .Append(FormatSvgNumber(viewHeight)).Append("pt\" viewBox=\"0 0 ")
+                .Append(FormatSvgNumber(viewWidth)).Append(' ').Append(FormatSvgNumber(viewHeight)).Append("\">");
+            sb.Append("<line x1=\"").Append(FormatSvgNumber(rawX1 - minX + pad))
+                .Append("\" y1=\"").Append(FormatSvgNumber(rawY1 - minY + pad))
+                .Append("\" x2=\"").Append(FormatSvgNumber(rawX2 - minX + pad))
+                .Append("\" y2=\"").Append(FormatSvgNumber(rawY2 - minY + pad))
+                .Append("\" stroke=\"").Append(stroke)
+                .Append("\" stroke-width=\"").Append(strokeWidth).Append("\"/>");
+            AppendShapeTextLabel(shape, sb);
+            sb.Append("</svg>");
+            return true;
+        }
+
+        width = ParsePositiveLengthToPoints(shape.GetAttribute("width", OdfNamespaces.Svg)) ?? DefaultShapeWidthPoints;
+        height = ParsePositiveLengthToPoints(shape.GetAttribute("height", OdfNamespaces.Svg)) ?? DefaultShapeHeightPoints;
+        string wStr = FormatSvgNumber(width);
+        string hStr = FormatSvgNumber(height);
+
+        sb.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"odf-shape\" role=\"img\" width=\"")
+            .Append(wStr).Append("pt\" height=\"").Append(hStr)
+            .Append("pt\" viewBox=\"0 0 ").Append(wStr).Append(' ').Append(hStr).Append("\">");
+
+        switch (shape.LocalName)
+        {
+            case "ellipse":
+            case "circle":
+                sb.Append("<ellipse cx=\"").Append(FormatSvgNumber(width / 2.0))
+                    .Append("\" cy=\"").Append(FormatSvgNumber(height / 2.0))
+                    .Append("\" rx=\"").Append(FormatSvgNumber(width / 2.0))
+                    .Append("\" ry=\"").Append(FormatSvgNumber(height / 2.0))
+                    .Append("\" fill=\"").Append(fill)
+                    .Append("\" stroke=\"").Append(stroke)
+                    .Append("\" stroke-width=\"").Append(strokeWidth).Append("\"/>");
+                break;
+
+            case "custom-shape":
+                AppendCustomShapeGeometry(shape, width, height, fill, stroke, strokeWidth, sb);
+                break;
+
+            default:
+                {
+                    double? cornerRadius = ParsePositiveLengthToPoints(shape.GetAttribute("corner-radius", OdfNamespaces.Draw));
+                    sb.Append("<rect x=\"0\" y=\"0\" width=\"").Append(wStr).Append("\" height=\"").Append(hStr).Append('"');
+                    if (cornerRadius is double radius)
+                    {
+                        string rStr = FormatSvgNumber(radius);
+                        sb.Append(" rx=\"").Append(rStr).Append("\" ry=\"").Append(rStr).Append('"');
+                    }
+
+                    sb.Append(" fill=\"").Append(fill)
+                        .Append("\" stroke=\"").Append(stroke)
+                        .Append("\" stroke-width=\"").Append(strokeWidth).Append("\"/>");
+                    break;
+                }
+        }
+
+        AppendShapeTextLabel(shape, sb);
+        sb.Append("</svg>");
+        return true;
+    }
+
+    private static void AppendCustomShapeGeometry(
+        OdfNode shape,
+        double width,
+        double height,
+        string fill,
+        string stroke,
+        string strokeWidth,
+        StringBuilder sb)
+    {
+        OdfNode? geometry = FindDrawChild(shape, "enhanced-geometry");
+        string? shapeType = geometry?.GetAttribute("type", OdfNamespaces.Draw);
+        switch (shapeType)
+        {
+            case "ellipse":
+                sb.Append("<ellipse cx=\"").Append(FormatSvgNumber(width / 2.0))
+                    .Append("\" cy=\"").Append(FormatSvgNumber(height / 2.0))
+                    .Append("\" rx=\"").Append(FormatSvgNumber(width / 2.0))
+                    .Append("\" ry=\"").Append(FormatSvgNumber(height / 2.0))
+                    .Append("\" fill=\"").Append(fill)
+                    .Append("\" stroke=\"").Append(stroke)
+                    .Append("\" stroke-width=\"").Append(strokeWidth).Append("\"/>");
+                break;
+            case "diamond":
+                sb.Append("<polygon points=\"")
+                    .Append(FormatSvgNumber(width / 2.0)).Append(",0 ")
+                    .Append(FormatSvgNumber(width)).Append(',').Append(FormatSvgNumber(height / 2.0)).Append(' ')
+                    .Append(FormatSvgNumber(width / 2.0)).Append(',').Append(FormatSvgNumber(height)).Append(" 0,")
+                    .Append(FormatSvgNumber(height / 2.0))
+                    .Append("\" fill=\"").Append(fill)
+                    .Append("\" stroke=\"").Append(stroke)
+                    .Append("\" stroke-width=\"").Append(strokeWidth).Append("\"/>");
+                break;
+            case "round-rectangle":
+                sb.Append("<rect x=\"0\" y=\"0\" width=\"").Append(FormatSvgNumber(width))
+                    .Append("\" height=\"").Append(FormatSvgNumber(height))
+                    .Append("\" rx=\"6\" ry=\"6\" fill=\"").Append(fill)
+                    .Append("\" stroke=\"").Append(stroke)
+                    .Append("\" stroke-width=\"").Append(strokeWidth).Append("\"/>");
+                break;
+            default:
+                sb.Append("<rect x=\"0\" y=\"0\" width=\"").Append(FormatSvgNumber(width))
+                    .Append("\" height=\"").Append(FormatSvgNumber(height))
+                    .Append("\" fill=\"").Append(fill)
+                    .Append("\" stroke=\"").Append(stroke)
+                    .Append("\" stroke-width=\"").Append(strokeWidth).Append("\"/>");
+                break;
+        }
+    }
+
+    private static void AppendShapeTextLabel(OdfNode shape, StringBuilder sb)
+    {
+        string label = CollectShapeLabel(shape);
+        if (label.Length == 0)
+        {
+            return;
+        }
+
+        sb.Append("<text x=\"50%\" y=\"50%\" dominant-baseline=\"middle\" text-anchor=\"middle\" font-size=\"10\" fill=\"#111827\">")
+            .Append(WebUtility.HtmlEncode(label))
+            .Append("</text>");
+    }
+
+    private static string CollectShapeLabel(OdfNode shape)
+    {
+        var sb = new StringBuilder();
+        foreach (OdfNode child in shape.Children)
+        {
+            if (child.NodeType != OdfNodeType.Element || child.NamespaceUri != OdfNamespaces.Text)
+            {
+                continue;
+            }
+
+            if (child.LocalName is "p" or "h")
+            {
+                string text = (child.TextContent ?? string.Empty).Trim();
+                if (text.Length > 0)
+                {
+                    if (sb.Length > 0)
+                    {
+                        sb.Append(' ');
+                    }
+
+                    sb.Append(text);
+                }
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    private static (string Fill, string Stroke, string StrokeWidth) ResolveShapePresentation(TextDocument document, OdfNode shape)
+    {
+        string fill = "none";
+        string stroke = "#334155";
+        string strokeWidth = "1";
+
+        string? styleName = shape.GetAttribute("style-name", OdfNamespaces.Draw);
+        if (string.IsNullOrWhiteSpace(styleName))
+        {
+            return (fill, stroke, strokeWidth);
+        }
+
+        string? fillMode = document.StyleEngine.GetStyleProperty(styleName!, "fill", OdfNamespaces.Draw, "graphic");
+        if (!string.Equals(fillMode, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            string? fillColor = document.StyleEngine.GetStyleProperty(styleName!, "fill-color", OdfNamespaces.Draw, "graphic");
+            string? sanitizedFill = SanitizeSvgColor(fillColor);
+            if (sanitizedFill is not null)
+            {
+                fill = sanitizedFill;
+            }
+            else if (string.Equals(fillMode, "solid", StringComparison.OrdinalIgnoreCase))
+            {
+                fill = "#e2e8f0";
+            }
+        }
+
+        string? strokeMode = document.StyleEngine.GetStyleProperty(styleName!, "stroke", OdfNamespaces.Draw, "graphic");
+        if (string.Equals(strokeMode, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            stroke = "none";
+        }
+        else
+        {
+            string? strokeColor = document.StyleEngine.GetStyleProperty(styleName!, "stroke-color", OdfNamespaces.Svg, "graphic");
+            stroke = SanitizeSvgColor(strokeColor) ?? stroke;
+        }
+
+        double? widthPts = ParsePositiveLengthToPoints(document.StyleEngine.GetStyleProperty(styleName!, "stroke-width", OdfNamespaces.Svg, "graphic"));
+        if (widthPts is double sw)
+        {
+            strokeWidth = FormatSvgNumber(sw);
+        }
+
+        return (fill, stroke, strokeWidth);
+    }
+
+    private static string? SanitizeSvgColor(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        string trimmed = value!.Trim();
+        if (trimmed[0] == '#')
+        {
+            if (trimmed.Length is not (4 or 7))
+            {
+                return null;
+            }
+
+            for (int index = 1; index < trimmed.Length; index++)
+            {
+                char ch = trimmed[index];
+                bool isHex = ch is (>= '0' and <= '9') or (>= 'a' and <= 'f') or (>= 'A' and <= 'F');
+                if (!isHex)
+                {
+                    return null;
+                }
+            }
+
+            return trimmed;
+        }
+
+        if (trimmed.Length <= 24)
+        {
+            foreach (char ch in trimmed)
+            {
+                if (ch is not ((>= 'a' and <= 'z') or (>= 'A' and <= 'Z')))
+                {
+                    return null;
+                }
+            }
+
+            return trimmed;
+        }
+
+        return null;
+    }
+
+    private static double? ParsePositiveLengthToPoints(string? value)
+    {
+        double? pts = ParseLengthToPoints(value);
+        return pts is double result && result > 0 ? result : null;
+    }
+
+    private static double? ParseLengthToPoints(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        string text = value!.Trim();
+        double factor;
+        int unitLength;
+        if (text.EndsWith("cm", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 72.0 / 2.54;
+            unitLength = 2;
+        }
+        else if (text.EndsWith("mm", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 72.0 / 25.4;
+            unitLength = 2;
+        }
+        else if (text.EndsWith("in", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 72.0;
+            unitLength = 2;
+        }
+        else if (text.EndsWith("pt", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 1.0;
+            unitLength = 2;
+        }
+        else if (text.EndsWith("pc", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 12.0;
+            unitLength = 2;
+        }
+        else if (text.EndsWith("px", StringComparison.OrdinalIgnoreCase))
+        {
+            factor = 0.75;
+            unitLength = 2;
+        }
+        else
+        {
+            factor = 1.0;
+            unitLength = 0;
+        }
+
+        string numeric = unitLength == 0 ? text : text.Substring(0, text.Length - unitLength);
+        return double.TryParse(numeric, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
+            ? number * factor
+            : null;
+    }
+
+    private static string FormatSvgNumber(double value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static void AppendEncodedText(StringBuilder sb, string? text)
     {

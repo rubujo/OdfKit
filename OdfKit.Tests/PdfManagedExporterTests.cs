@@ -462,6 +462,81 @@ public sealed class PdfManagedExporterTests
         Assert.Equal("/A#20B#2F", PdfCore.Name("A B/"));
     }
 
+    [Fact]
+    public void AnnotationsEmitPdfTextAnnotationsAndVisibleCalloutText()
+    {
+        using TextDocument document = LoadFlat(
+            """
+            <text:p>Document body<office:annotation office:name="c1"><dc:creator>Reviewer</dc:creator><dc:date>2026-12-06</dc:date><text:p>Inline review note.</text:p></office:annotation> end.<office:annotation-end office:name="c1"/></text:p>
+            <office:annotation><dc:creator>Lead</dc:creator><text:p>Standalone comment block.</text:p></office:annotation>
+            """);
+        (PdfFile file, _) = Export(document);
+        PdfDict page = PdfTestSupport.Pages(file)[0];
+
+        List<object?>? annotations = file.ResolveArray(page["Annots"]);
+        Assert.NotNull(annotations);
+        List<PdfDict> textAnnots = annotations!
+            .Select(item => file.ResolveDict(item)!)
+            .Where(dict => dict.TryGetValue("Subtype", out object? sub) && sub is PdfName name && name.Value == "Text")
+            .ToList();
+        Assert.Equal(2, textAnnots.Count);
+
+        string[] authors = textAnnots
+            .Select(dict => ((PdfString)file.Resolve(dict["T"])!).Text())
+            .ToArray();
+        string[] contents = textAnnots
+            .Select(dict => ((PdfString)file.Resolve(dict["Contents"])!).Text())
+            .ToArray();
+        Assert.Equal(["Reviewer", "Lead"], authors);
+        Assert.Equal(["Inline review note.", "Standalone comment block."], contents);
+
+        string extracted = Compact(AllText(file));
+        Assert.Contains("[C1]", extracted, StringComparison.Ordinal);
+        Assert.Contains("Reviewer(2026-12-06):Inlinereviewnote.", extracted, StringComparison.Ordinal);
+        Assert.Contains("[C2]", extracted, StringComparison.Ordinal);
+        Assert.Contains("Standalonecommentblock.", extracted, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BasicDrawShapesAndTextBoxesRenderVectorGraphicsAndText()
+    {
+        string xml = $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <office:document {Namespaces} office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+              <office:automatic-styles>
+                <style:style style:name="CardStyle" style:family="graphic">
+                  <style:graphic-properties draw:fill="solid" draw:fill-color="#e0f2fe" svg:stroke-color="#0369a1" svg:stroke-width="1.5pt"/>
+                </style:style>
+              </office:automatic-styles>
+              <office:body><office:text>
+                <draw:rect draw:style-name="CardStyle" svg:width="3cm" svg:height="1.2cm"><text:p>RectLabel</text:p></draw:rect>
+                <draw:ellipse svg:width="2cm" svg:height="1cm"><text:p>OvalLabel</text:p></draw:ellipse>
+                <draw:line svg:x1="0cm" svg:y1="0cm" svg:x2="2cm" svg:y2="0.5cm"/>
+                <draw:custom-shape draw:style-name="CardStyle" svg:width="2cm" svg:height="2cm"><draw:enhanced-geometry draw:type="diamond"/><text:p>DiamondLabel</text:p></draw:custom-shape>
+                <draw:frame svg:width="4cm" svg:height="2cm"><draw:text-box><text:p>TextBoxParagraph</text:p></draw:text-box></draw:frame>
+              </office:text></office:body>
+            </office:document>
+            """;
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        using var document = (TextDocument)OdfDocument.Load(stream, "shapes.fodt");
+
+        (PdfFile file, _) = Export(document);
+        PdfDict page = PdfTestSupport.Pages(file)[0];
+        var contentStream = (PdfStream)file.Resolve(page["Contents"])!;
+        string operators = Encoding.ASCII.GetString(file.DecodeStream(contentStream)!);
+
+        Assert.Contains(" re ", operators, StringComparison.Ordinal);
+        Assert.Contains(" c ", operators, StringComparison.Ordinal);
+        Assert.Contains(" m ", operators, StringComparison.Ordinal);
+        Assert.Contains(" l S", operators, StringComparison.Ordinal);
+
+        string extracted = Compact(AllText(file));
+        Assert.Contains("RectLabel", extracted, StringComparison.Ordinal);
+        Assert.Contains("OvalLabel", extracted, StringComparison.Ordinal);
+        Assert.Contains("DiamondLabel", extracted, StringComparison.Ordinal);
+        Assert.Contains("TextBoxParagraph", extracted, StringComparison.Ordinal);
+    }
+
     private static string? FindLatinFontPath()
     {
         foreach (string name in new[] { "Arial", "Liberation Sans", "DejaVu Sans", "Noto Sans", "Segoe UI" })

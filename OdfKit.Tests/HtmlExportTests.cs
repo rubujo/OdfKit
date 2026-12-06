@@ -220,4 +220,84 @@ public class HtmlExportTests
         Assert.DoesNotContain("javascript", text, StringComparison.OrdinalIgnoreCase);
         Assert.True(bytes.Length < 2_000_000, $"PDF {bytes.Length} 位元組；尾端空白重複列不應展開。");
     }
+
+    /// <summary>
+    /// Verifies HTML export renders inline and block office:annotation elements, metadata, XSS escaping, and ignores annotation-end.
+    /// 驗證 HTML 匯出支援行內與區塊 office:annotation 註解、作者／日期中繼資料、XSS 跳脫，且略過 annotation-end。
+    /// </summary>
+    [Fact]
+    public void ExportRendersAnnotationsSafelyAndIgnoresAnnotationEnd()
+    {
+        const string xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                xmlns:dc="http://purl.org/dc/elements/1.1/"
+                office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+              <office:body><office:text>
+                <text:p>主文<office:annotation office:name="a1"><dc:creator>王小明 &lt;review&gt;</dc:creator><dc:date>2026-12-06T10:00:00Z</dc:date><text:p>行內批註 &lt;script&gt;alert(1)&lt;/script&gt;</text:p></office:annotation>後續<office:annotation-end office:name="a1"/></text:p>
+                <office:annotation><dc:creator>Alice</dc:creator><dc:date>2026-12-06</dc:date><text:p>獨立區塊註解。</text:p></office:annotation>
+              </office:text></office:body>
+            </office:document>
+            """;
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml));
+        using var doc = (TextDocument)OdfDocument.Load(source, "annotations.fodt");
+
+        string html = OdfHtmlExporter.Export(doc, new OdfHtmlExportOptions { FullPage = true });
+
+        Assert.Contains("<span class=\"odf-annotation\" data-odf-annotation=\"true\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-author=\"王小明 &lt;review&gt;\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-date=\"2026-12-06T10:00:00Z\"", html, StringComparison.Ordinal);
+        Assert.Contains("行內批註 &lt;script&gt;alert(1)&lt;/script&gt;", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script>alert(1)</script>", html, StringComparison.Ordinal);
+        Assert.Contains("<aside class=\"odf-annotation\" data-odf-annotation=\"true\"", html, StringComparison.Ordinal);
+        Assert.Contains("<strong>Alice</strong> <time>2026-12-06</time>", html, StringComparison.Ordinal);
+        Assert.Contains("獨立區塊註解。", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies HTML export renders basic draw shapes (rect, ellipse, line, custom-shape) and draw:frame text-boxes as SVG/HTML.
+    /// 驗證 HTML 匯出可將基本繪圖圖形（rect、ellipse、line、custom-shape）與 draw:text-box 轉為 SVG／HTML。
+    /// </summary>
+    [Fact]
+    public void ExportRendersBasicDrawShapesAndTextBoxes()
+    {
+        const string xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+                xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+                xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+                office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+              <office:automatic-styles>
+                <style:style style:name="BoxStyle" style:family="graphic">
+                  <style:graphic-properties draw:fill="solid" draw:fill-color="#e0f2fe" svg:stroke-color="#0369a1" svg:stroke-width="2pt"/>
+                </style:style>
+              </office:automatic-styles>
+              <office:body><office:text>
+                <text:p>行內圖形：<draw:rect draw:style-name="BoxStyle" svg:width="3cm" svg:height="1cm" draw:corner-radius="2mm"><text:p>框標</text:p></draw:rect></text:p>
+                <draw:ellipse svg:width="2cm" svg:height="2cm"/>
+                <draw:line svg:x1="0cm" svg:y1="0cm" svg:x2="2cm" svg:y2="1cm"/>
+                <draw:custom-shape svg:width="2cm" svg:height="2cm"><draw:enhanced-geometry draw:type="diamond"/><text:p>菱形</text:p></draw:custom-shape>
+                <draw:frame svg:width="4cm" svg:height="2cm"><draw:text-box><text:p>文字方塊內容</text:p></draw:text-box></draw:frame>
+              </office:text></office:body>
+            </office:document>
+            """;
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml));
+        using var doc = (TextDocument)OdfDocument.Load(source, "shapes.fodt");
+
+        string html = OdfHtmlExporter.Export(doc, new OdfHtmlExportOptions { FullPage = false });
+
+        Assert.Contains("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"odf-shape\"", html, StringComparison.Ordinal);
+        Assert.Contains("fill=\"#e0f2fe\"", html, StringComparison.Ordinal);
+        Assert.Contains("stroke=\"#0369a1\"", html, StringComparison.Ordinal);
+        Assert.Contains("rx=\"", html, StringComparison.Ordinal);
+        Assert.Contains("<ellipse ", html, StringComparison.Ordinal);
+        Assert.Contains("<line ", html, StringComparison.Ordinal);
+        Assert.Contains("<polygon ", html, StringComparison.Ordinal);
+        Assert.Contains(">框標</text>", html, StringComparison.Ordinal);
+        Assert.Contains(">菱形</text>", html, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"odf-textbox\"><p>文字方塊內容</p></div>", html, StringComparison.Ordinal);
+    }
 }

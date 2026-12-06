@@ -41,6 +41,7 @@ internal sealed class PdfPageBuilder(double width, double height)
 {
     private readonly StringBuilder _content = new();
     private readonly List<(double X1, double Y1, double X2, double Y2, string Uri)> _links = [];
+    private readonly List<(double X1, double Y1, double X2, double Y2, string? Author, string Contents)> _textAnnotations = [];
 
     internal double Width { get; } = width;
 
@@ -51,6 +52,8 @@ internal sealed class PdfPageBuilder(double width, double height)
     internal HashSet<string> ImageNames { get; } = [];
 
     internal IReadOnlyList<(double X1, double Y1, double X2, double Y2, string Uri)> Links => _links;
+
+    internal IReadOnlyList<(double X1, double Y1, double X2, double Y2, string? Author, string Contents)> TextAnnotations => _textAnnotations;
 
     internal string Content => _content.ToString();
 
@@ -106,6 +109,105 @@ internal sealed class PdfPageBuilder(double width, double height)
             .Append(PdfCore.Number(width)).Append(' ').Append(PdfCore.Number(height)).Append(" re S Q\n");
     }
 
+    internal void FilledRectangle(double x, double yTop, double width, double height, PdfColor? fill, PdfColor? stroke, double strokeWidth)
+    {
+        string? op = PaintOperator(fill is not null, stroke is not null);
+        if (op is null)
+        {
+            return;
+        }
+
+        _content.Append("q ");
+        if (fill is PdfColor fillColor)
+        {
+            _content.Append(fillColor.Fill()).Append(' ');
+        }
+
+        if (stroke is PdfColor strokeColor)
+        {
+            _content.Append(strokeColor.Stroke()).Append(' ').Append(PdfCore.Number(strokeWidth)).Append(" w ");
+        }
+
+        _content.Append(PdfCore.Number(x)).Append(' ').Append(PdfCore.Number(Height - yTop - height)).Append(' ')
+            .Append(PdfCore.Number(width)).Append(' ').Append(PdfCore.Number(height)).Append(" re ").Append(op).Append(" Q\n");
+    }
+
+    internal void Ellipse(double x, double yTop, double width, double height, PdfColor? fill, PdfColor? stroke, double strokeWidth)
+    {
+        string? op = PaintOperator(fill is not null, stroke is not null);
+        if (op is null)
+        {
+            return;
+        }
+
+        const double Kappa = 0.5522847498307936;
+        double rx = width / 2.0;
+        double ry = height / 2.0;
+        double cx = x + rx;
+        double cy = Height - yTop - ry;
+        double kx = rx * Kappa;
+        double ky = ry * Kappa;
+
+        _content.Append("q ");
+        if (fill is PdfColor fillColor)
+        {
+            _content.Append(fillColor.Fill()).Append(' ');
+        }
+
+        if (stroke is PdfColor strokeColor)
+        {
+            _content.Append(strokeColor.Stroke()).Append(' ').Append(PdfCore.Number(strokeWidth)).Append(" w ");
+        }
+
+        _content.Append(PdfCore.Number(cx + rx)).Append(' ').Append(PdfCore.Number(cy)).Append(" m ");
+        AppendBezier(cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry);
+        AppendBezier(cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy);
+        AppendBezier(cx - rx, cy - ky, cx - kx, cy - ry, cx, cy - ry);
+        AppendBezier(cx + kx, cy - ry, cx + rx, cy - ky, cx + rx, cy);
+        _content.Append("h ").Append(op).Append(" Q\n");
+    }
+
+    internal void Diamond(double x, double yTop, double width, double height, PdfColor? fill, PdfColor? stroke, double strokeWidth)
+    {
+        string? op = PaintOperator(fill is not null, stroke is not null);
+        if (op is null)
+        {
+            return;
+        }
+
+        double yBottom = Height - yTop - height;
+        double yMid = yBottom + (height / 2.0);
+        double yTopPdf = yBottom + height;
+        double xMid = x + (width / 2.0);
+
+        _content.Append("q ");
+        if (fill is PdfColor fillColor)
+        {
+            _content.Append(fillColor.Fill()).Append(' ');
+        }
+
+        if (stroke is PdfColor strokeColor)
+        {
+            _content.Append(strokeColor.Stroke()).Append(' ').Append(PdfCore.Number(strokeWidth)).Append(" w ");
+        }
+
+        _content.Append(PdfCore.Number(xMid)).Append(' ').Append(PdfCore.Number(yTopPdf)).Append(" m ")
+            .Append(PdfCore.Number(x + width)).Append(' ').Append(PdfCore.Number(yMid)).Append(" l ")
+            .Append(PdfCore.Number(xMid)).Append(' ').Append(PdfCore.Number(yBottom)).Append(" l ")
+            .Append(PdfCore.Number(x)).Append(' ').Append(PdfCore.Number(yMid)).Append(" l h ")
+            .Append(op).Append(" Q\n");
+    }
+
+    private void AppendBezier(double x1, double y1, double x2, double y2, double x3, double y3)
+    {
+        _content.Append(PdfCore.Number(x1)).Append(' ').Append(PdfCore.Number(y1)).Append(' ')
+            .Append(PdfCore.Number(x2)).Append(' ').Append(PdfCore.Number(y2)).Append(' ')
+            .Append(PdfCore.Number(x3)).Append(' ').Append(PdfCore.Number(y3)).Append(" c ");
+    }
+
+    private static string? PaintOperator(bool hasFill, bool hasStroke) =>
+        hasFill && hasStroke ? "B" : hasFill ? "f" : hasStroke ? "S" : null;
+
     internal void Image(string name, double x, double yTop, double width, double height)
     {
         ImageNames.Add(name);
@@ -116,4 +218,7 @@ internal sealed class PdfPageBuilder(double width, double height)
 
     internal void Link(double x1, double yTop1, double x2, double yTop2, string uri) =>
         _links.Add((x1, Height - yTop2, x2, Height - yTop1, uri));
+
+    internal void TextAnnotation(double x, double yTop, double width, double height, string? author, string contents) =>
+        _textAnnotations.Add((x, Height - yTop - height, x + width, Height - yTop, author, contents));
 }

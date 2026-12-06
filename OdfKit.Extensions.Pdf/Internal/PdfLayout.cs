@@ -126,6 +126,7 @@ internal sealed class PdfLayoutEngine
         Tab,
         Break,
         Image,
+        Shape,
     }
 
     private sealed class Atom
@@ -138,6 +139,8 @@ internal sealed class PdfLayoutEngine
         internal RunStyle Style = null!;
         internal bool Preserve;
         internal ImageInline? Image;
+        internal ShapeInline? Shape;
+        internal (string? Author, string Contents)? TextAnnotation;
     }
 
     private sealed class Fragment
@@ -148,6 +151,8 @@ internal sealed class PdfLayoutEngine
         internal double Width;
         internal List<(int Glyph, int CodePoint)> Glyphs = [];
         internal ImageInline? Image;
+        internal ShapeInline? Shape;
+        internal (string? Author, string Contents)? TextAnnotation;
     }
 
     private sealed class LineBox
@@ -182,6 +187,26 @@ internal sealed class PdfLayoutEngine
                         Style = paragraph.BaseStyle,
                     });
                     break;
+                case ShapeInline shape:
+                    atoms.Add(new Atom
+                    {
+                        Kind = AtomKind.Shape,
+                        Shape = shape,
+                        Width = shape.Width,
+                        Style = paragraph.BaseStyle,
+                    });
+                    break;
+                case TextAnnotationInline annot:
+                    {
+                        int before = atoms.Count;
+                        AppendText(atoms, new TextInline(annot.Marker, annot.Style, true));
+                        if (atoms.Count > before)
+                        {
+                            atoms[before].TextAnnotation = (annot.Author, annot.Contents);
+                        }
+
+                        break;
+                    }
             }
         }
 
@@ -269,7 +294,7 @@ internal sealed class PdfLayoutEngine
             return true;
         }
 
-        if (a.Kind == AtomKind.Image || b.Kind == AtomKind.Image)
+        if (a.Kind == AtomKind.Image || b.Kind == AtomKind.Image || a.Kind == AtomKind.Shape || b.Kind == AtomKind.Shape)
         {
             return true;
         }
@@ -485,6 +510,14 @@ internal sealed class PdfLayoutEngine
                 continue;
             }
 
+            if (atom.Kind == AtomKind.Shape && atom.Shape is ShapeInline shape)
+            {
+                line.Fragments.Add(new Fragment { Style = atom.Style, X = x, Width = atom.Width, Shape = shape });
+                x += atom.Width + (gaps.Contains(i) ? extraPerGap : 0);
+                current = null;
+                continue;
+            }
+
             if (atom.Kind == AtomKind.Tab || atom.Font is null)
             {
                 x += atom.Width;
@@ -497,6 +530,8 @@ internal sealed class PdfLayoutEngine
                 current = new Fragment { Font = atom.Font, Style = atom.Style, X = x };
                 line.Fragments.Add(current);
             }
+
+            current.TextAnnotation ??= atom.TextAnnotation;
 
             current.Glyphs.Add((atom.Glyph, atom.CodePoint));
             current.Width += atom.Width;
@@ -517,6 +552,11 @@ internal sealed class PdfLayoutEngine
         if (atom.Kind == AtomKind.Image && atom.Image is ImageInline image)
         {
             return (image.Height, 0);
+        }
+
+        if (atom.Kind == AtomKind.Shape && atom.Shape is ShapeInline shape)
+        {
+            return (shape.Height, 0);
         }
 
         return atom.Font is null ? BaseMetrics(atom.Style) : FontMetrics(atom.Font, atom.Style.Size);
@@ -547,7 +587,7 @@ internal sealed class PdfLayoutEngine
 
     // ---------- 繪製 ----------
 
-    private static void DrawLine(PdfPageBuilder page, LineBox line, double originX, double top)
+    private void DrawLine(PdfPageBuilder page, LineBox line, double originX, double top)
     {
         double baseline = top + line.Ascent;
         foreach (Fragment fragment in line.Fragments)
@@ -564,6 +604,12 @@ internal sealed class PdfLayoutEngine
                 continue;
             }
 
+            if (fragment.Shape is ShapeInline shape)
+            {
+                DrawShape(page, shape, x, baseline - shape.Height);
+                continue;
+            }
+
             RunStyle style = fragment.Style;
             PdfColor color = style.Color ?? PdfColor.Black;
             page.Text(fragment.Font!, style.Size, x, baseline, fragment.Glyphs, style.Bold, style.Italic, color);
@@ -577,6 +623,88 @@ internal sealed class PdfLayoutEngine
             {
                 page.Link(x, baseline - (style.Size * 0.9), x + fragment.Width, baseline + (style.Size * 0.25), link);
             }
+
+            if (fragment.TextAnnotation is { } textAnnot)
+            {
+                page.TextAnnotation(
+                    x,
+                    baseline - style.Size,
+                    Math.Max(12, fragment.Width),
+                    Math.Max(12, style.Size * 1.2),
+                    textAnnot.Author,
+                    textAnnot.Contents);
+            }
+        }
+    }
+
+    private void DrawShape(PdfPageBuilder page, ShapeInline shape, double x, double yTop)
+    {
+        switch (shape.Kind)
+        {
+            case PdfShapeKind.Ellipse:
+                page.Ellipse(x, yTop, shape.Width, shape.Height, shape.FillColor, shape.StrokeColor, shape.StrokeWidth);
+                break;
+            case PdfShapeKind.Diamond:
+                page.Diamond(x, yTop, shape.Width, shape.Height, shape.FillColor, shape.StrokeColor, shape.StrokeWidth);
+                break;
+            case PdfShapeKind.Line:
+                if (shape.StrokeColor is PdfColor lineColor)
+                {
+                    page.Line(x + shape.X1, yTop + shape.Y1, x + shape.X2, yTop + shape.Y2, shape.StrokeWidth, lineColor);
+                }
+
+                break;
+            default:
+                page.FilledRectangle(x, yTop, shape.Width, shape.Height, shape.FillColor, shape.StrokeColor, shape.StrokeWidth);
+                break;
+        }
+
+        if (string.IsNullOrWhiteSpace(shape.Label))
+        {
+            return;
+        }
+
+        var labelAtoms = new List<Atom>();
+        AppendText(labelAtoms, new TextInline(shape.Label!.Trim(), shape.LabelStyle, false));
+        double totalWidth = 0;
+        foreach (Atom atom in labelAtoms)
+        {
+            if (atom.Font is not null)
+            {
+                totalWidth += atom.Width;
+            }
+        }
+
+        if (totalWidth <= 0)
+        {
+            return;
+        }
+
+        double currentX = x + Math.Max(2, (shape.Width - totalWidth) / 2.0);
+        double labelBaseline = yTop + (shape.Height / 2.0) + (shape.LabelStyle.Size * 0.35);
+        PdfColor textColor = shape.LabelStyle.Color ?? PdfColor.Black;
+        int index = 0;
+        while (index < labelAtoms.Count)
+        {
+            PdfFontResource? font = labelAtoms[index].Font;
+            if (font is null)
+            {
+                currentX += labelAtoms[index].Width;
+                index++;
+                continue;
+            }
+
+            var run = new List<(int Glyph, int CodePoint)>();
+            double runWidth = 0;
+            while (index < labelAtoms.Count && ReferenceEquals(labelAtoms[index].Font, font))
+            {
+                run.Add((labelAtoms[index].Glyph, labelAtoms[index].CodePoint));
+                runWidth += labelAtoms[index].Width;
+                index++;
+            }
+
+            page.Text(font, shape.LabelStyle.Size, currentX, labelBaseline, run, shape.LabelStyle.Bold, shape.LabelStyle.Italic, textColor);
+            currentX += runWidth;
         }
     }
 
@@ -799,7 +927,7 @@ internal sealed class PdfLayoutEngine
         _y = tops[lastRow - firstRow + 1];
     }
 
-    private static void DrawCellLines(PdfPageBuilder page, List<(LineBox Line, double GapBefore)> lines, double x, double top, int from, int to)
+    private void DrawCellLines(PdfPageBuilder page, List<(LineBox Line, double GapBefore)> lines, double x, double top, int from, int to)
     {
         double y = top;
         for (int i = from; i < to; i++)
