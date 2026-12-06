@@ -221,7 +221,7 @@
       "status": "partial",
       "priority": "P1",
       "requirement": "ID/IDREF 與名稱參照不能只驗證葉節點 lexical type。",
-      "assessment": "已在 OdfProfileRuleValidator.References.cs 新增同 XML 串流 IDREF/IDREFS 對 xml:id 的解析（ODF3144，含前向參照與 ODF 1.2～1.4 版本判斷）、同 office:styles / office:automatic-styles 內 (style:name, style:family) 唯一性警告（ODF3145，因 LibreOffice／OASIS 官方測試檔含重複定義故採 Warning），以及 table:named-expressions 內名稱唯一性（ODF3146）；跨串流參照與其他名稱參考範圍仍待擴充。",
+      "assessment": "已在 OdfProfileRuleValidator.References.cs 建立同 XML 串流 IDREF/IDREFS 對 xml:id 的解析（ODF3144，含前向參照與 ODF 1.2～1.4 版本判斷）、同 office:styles / office:automatic-styles 內 (style:name, style:family) 唯一性警告（ODF3145，相容 LibreOffice／OASIS 既有檔案）、table:named-expressions 名稱唯一性（ODF3146），以及跨封裝串流 master-page（ODF3147）、page-layout（ODF3148）、style:font-face（ODF3149）與樣式／資料樣式參照（ODF3150 Warning，相容 LibreOffice 內建隱含樣式）檢查；form 控制項與部分繪圖填充定義參照仍待擴充。",
       "clauses": [
         "ODF-1.2/packages/7.2",
         "ODF-1.2/schema/18.2",
@@ -254,17 +254,25 @@
         {
           "path": "OdfKit.Tests/OdfConformanceGapTests.cs",
           "symbol": "DuplicateStyleNameAndNamedRangeAreRejected"
+        },
+        {
+          "path": "OdfKit.Tests/OdfConformanceGapTests.cs",
+          "symbol": "CrossStreamMasterPagePageLayoutAndFontFaceReferencesResolveAcrossPackage"
+        },
+        {
+          "path": "OdfKit.Tests/OdfConformanceGapTests.cs",
+          "symbol": "CrossStreamStyleReferencesResolveCommonStylesAndIsolateAutomaticStyles"
         }
       ],
-      "nextAction": "依各版本擴充跨串流參照（例如 form / font-face-decls / draw-page）與剩餘參照範圍案例。"
+      "nextAction": "補齊 form 控制項、draw:fill-image-name／gradient／hatch 及剩餘跨元件參照範圍。"
     },
     {
       "id": "GAP-002",
       "scope": "validator",
-      "status": "evidence-gap",
+      "status": "partial",
       "priority": "P1",
       "requirement": "RELAX NG matcher 與 XML Schema datatype/facet 的語義要有逐條差異證據。",
-      "assessment": "已修正 $/^、完整字串匹配、`.` / `\\s` / `\\S` / `\\w` / `\\W` 轉譯、`float`/`double` 科學記號與 `INF`/`-INF`/`NaN` facet 比較及值空間 enumeration 比對，但 .NET regex 轉譯仍非完整 XML Schema regex 引擎且尚缺 Jing 交叉 oracle。",
+      "assessment": "已建立 SHA-256 固定的 Jing 20241231 差異測試基準（OdfDatatypeFacetCases.jsonl.gz，涵蓋官方 ODF 1.0～1.4 RNG 全部 49 組 datatype/facet 組合與額外 37 組 W3C XML Schema 組合共 2,885 筆正負樣本，並明示 3 項 Jing DateTimeDatatype 已知偏差），同時修復 IsNCName/IsNmtoken 空字串 ArgumentException、anyURI 多重 #／%XX 檢查與 regex `.`/`\\w`/`\\W` UTF-16 代理對處理；但完整 RELAX NG／XML Schema regex 引擎仍未宣稱完全認證。",
       "clauses": [
         "ODF-1.0/spec/1.4",
         "ODF-1.0/spec/17.7.1",
@@ -279,9 +287,14 @@
       ],
       "implementation": [
         "OdfKit/Compliance/OdfSchemaPatternValidator.DataTypes.Facets.cs",
-        "OdfKit/Compliance/OdfSchemaPatternValidator.DataTypes.Matching.cs"
+        "OdfKit/Compliance/OdfSchemaPatternValidator.DataTypes.Matching.cs",
+        "OdfKit/Compliance/OdfSchemaPatternValidator.DataTypes.Primitives.cs"
       ],
       "tests": [
+        {
+          "path": "OdfKit.Tests/OdfDatatypeFacetDifferentialTests.cs",
+          "symbol": "DatatypeAndFacetVerdictsMatchJingOracle"
+        },
         {
           "path": "OdfKit.Tests/OasisOdf13RegressionTests.cs",
           "symbol": "XmlSchemaPatternKeepsLiteralAnchorsAndCharacterClasses"
@@ -299,7 +312,7 @@
           "symbol": "EnumerationAndLengthFacetsFollowXmlSchemaValueSpace"
         }
       ],
-      "nextAction": "依官方 RNG 實際用到的型別/facet/pattern 產生有界正負樣本，與 Jing 交叉比對；不能只增加相同實作的單元測試。"
+      "nextAction": "持續擴充複雜字符集差集與高維組合之 Jing 差異樣本，並保持每季外部基線稽核。"
     },
     {
       "id": "GAP-003",

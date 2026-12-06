@@ -155,13 +155,17 @@ public class OdfRelaxNgCorpusTests
     [Fact]
     public void ValidateDrawingElementsRngPatterns()
     {
-        // 加上必填的 draw:master-page-name 屬性，且將子元素 text-box 替換為符合 ODF 規格的 text:p
+        // 加上必填的 draw:master-page-name 屬性與對應的 styles.xml／automatic-styles 宣告，且將子元素 text-box 替換為符合 ODF 規格的 text:p
         string content =
             "<office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" " +
+            "xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
             "xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" " +
             "xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" " +
             "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" " +
             "office:version=\"1.4\">" +
+            "  <office:automatic-styles>" +
+            "    <style:style style:name=\"MyRect\" style:family=\"graphic\"/>" +
+            "  </office:automatic-styles>" +
             "  <office:body>" +
             "    <office:drawing>" +
             "      <draw:page draw:name=\"Page1\" draw:master-page-name=\"Standard\">" +
@@ -173,7 +177,19 @@ public class OdfRelaxNgCorpusTests
             "  </office:body>" +
             "</office:document-content>";
 
-        using MemoryStream ms = CreatePackage("application/vnd.oasis.opendocument.graphics", content);
+        string styles =
+            "<office:document-styles xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" " +
+            "xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
+            "office:version=\"1.4\">" +
+            "  <office:automatic-styles>" +
+            "    <style:page-layout style:name=\"PM1\"/>" +
+            "  </office:automatic-styles>" +
+            "  <office:master-styles>" +
+            "    <style:master-page style:name=\"Standard\" style:page-layout-name=\"PM1\"/>" +
+            "  </office:master-styles>" +
+            "</office:document-styles>";
+
+        using MemoryStream ms = CreatePackage("application/vnd.oasis.opendocument.graphics", content, styles);
         using OdfPackage package = OdfPackage.Open(ms);
         OdfValidationReport report = OdfPackageValidator.Validate(package, OdfComplianceProfiles.OasisOdf14Strict);
 
@@ -199,6 +215,9 @@ public class OdfRelaxNgCorpusTests
             "xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
             "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" " +
             "office:version=\"1.4\">" +
+            "  <office:automatic-styles>" +
+            "    <style:page-layout style:name=\"Mylayout\"/>" +
+            "  </office:automatic-styles>" +
             "  <office:master-styles>" +
             "    <style:master-page style:name=\"Standard\" style:page-layout-name=\"Mylayout\"/>" +
             "  </office:master-styles>" +

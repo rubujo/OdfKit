@@ -36,6 +36,8 @@
     <EmbeddedResource Include="TestData\OdfAttributeCases.manifest.txt" LogicalName="OdfAttributeCases.manifest.txt" />
     <EmbeddedResource Include="TestData\OdfElementCases.jsonl.gz" LogicalName="OdfElementCases.jsonl.gz" />
     <EmbeddedResource Include="TestData\OdfElementCases.manifest.txt" LogicalName="OdfElementCases.manifest.txt" />
+    <EmbeddedResource Include="TestData\OdfDatatypeFacetCases.jsonl.gz" LogicalName="OdfDatatypeFacetCases.jsonl.gz" />
+    <EmbeddedResource Include="TestData\OdfDatatypeFacetCases.manifest.txt" LogicalName="OdfDatatypeFacetCases.manifest.txt" />
   </ItemGroup>
 
   <ItemGroup>

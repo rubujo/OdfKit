@@ -187,6 +187,11 @@ public static partial class OdfSchemaPatternValidator
 
     private static bool IsNCName(string value)
     {
+        if (string.IsNullOrEmpty(value))
+        {
+            return false;
+        }
+
         try
         {
             XmlConvert.VerifyNCName(value);
@@ -196,16 +201,29 @@ public static partial class OdfSchemaPatternValidator
         {
             return false;
         }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static bool IsNmtoken(string value)
     {
+        if (string.IsNullOrEmpty(value))
+        {
+            return false;
+        }
+
         try
         {
             XmlConvert.VerifyNMTOKEN(value);
             return true;
         }
         catch (XmlException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
         {
             return false;
         }

@@ -385,12 +385,30 @@ public static class OdfDocumentFactory
 
     private static string CreateStylesXml(string version, OdfDocumentKind kind)
     {
-        string masterStyles = IsTextDocumentKind(kind)
-            ? "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"Mpm1\"/></office:master-styles>"
-            : "<office:master-styles />";
+        if (IsTextDocumentKind(kind))
+        {
+            return "<office:document-styles" +
+                CommonNamespaceAttributes +
+                " office:version=\"" + version + "\"><office:styles />" +
+                "<office:automatic-styles><style:page-layout style:name=\"Mpm1\"><style:page-layout-properties/></style:page-layout></office:automatic-styles>" +
+                "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"Mpm1\"/></office:master-styles>" +
+                "</office:document-styles>";
+        }
+
+        if (kind is OdfDocumentKind.Presentation or OdfDocumentKind.PresentationTemplate
+            or OdfDocumentKind.Graphics or OdfDocumentKind.GraphicsTemplate)
+        {
+            return "<office:document-styles" +
+                CommonNamespaceAttributes +
+                " office:version=\"" + version + "\"><office:styles />" +
+                "<office:automatic-styles><style:page-layout style:name=\"PM1\"><style:page-layout-properties/></style:page-layout></office:automatic-styles>" +
+                "<office:master-styles><style:master-page style:name=\"Default\" style:page-layout-name=\"PM1\"/></office:master-styles>" +
+                "</office:document-styles>";
+        }
+
         return "<office:document-styles" +
             CommonNamespaceAttributes +
-            " office:version=\"" + version + "\"><office:styles /><office:automatic-styles />" + masterStyles + "</office:document-styles>";
+            " office:version=\"" + version + "\"><office:styles /><office:automatic-styles /><office:master-styles /></office:document-styles>";
     }
 
     private static bool IsTextDocumentKind(OdfDocumentKind kind) =>

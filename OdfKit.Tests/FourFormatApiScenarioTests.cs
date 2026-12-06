@@ -200,8 +200,10 @@ public class FourFormatApiScenarioTests
         stream.Position = 0;
 
         using PresentationDocument loaded = PresentationDocument.Load(stream);
-        OdfMasterPage master = Assert.Single(loaded.GetMasterPages());
-        Assert.Equal("SceneMaster", master.Name);
+        IReadOnlyList<OdfMasterPage> masterPages = loaded.GetMasterPages();
+        Assert.Contains(masterPages, page => page.Name == "Default");
+        OdfMasterPage master = Assert.Single(masterPages, page => page.Name == "SceneMaster");
+        Assert.Equal("#112233", master.BackgroundColor);
     }
 
     /// <summary>

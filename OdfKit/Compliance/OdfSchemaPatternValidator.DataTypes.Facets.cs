@@ -108,14 +108,18 @@ public static partial class OdfSchemaPatternValidator
 
                 if (escaped == 'w' && characterClassDepth == 0)
                 {
-                    translated.Append("[^\\p{P}\\p{Z}\\p{C}]");
+                    // XML Schema 規則運算式以 Unicode 純量值比對，需將合法 UTF-16 代理對視為非標點／分隔／控制字元。
+                    translated.Append("(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\p{P}\\p{Z}\\p{C}])");
                     index++;
                     continue;
                 }
 
                 if (escaped == 'W')
                 {
-                    translated.Append(characterClassDepth > 0 ? "\\p{P}\\p{Z}\\p{C}" : "[\\p{P}\\p{Z}\\p{C}]");
+                    // 排除 \p{Cs} 代理字元，避免字元類別內的 UTF-16 代理對被誤判為控制字元。
+                    translated.Append(characterClassDepth > 0
+                        ? "\\p{P}\\p{Z}\\p{Cc}\\p{Cf}\\p{Co}\\p{Cn}"
+                        : "[\\p{P}\\p{Z}\\p{Cc}\\p{Cf}\\p{Co}\\p{Cn}]");
                     index++;
                     continue;
                 }
@@ -140,7 +144,8 @@ public static partial class OdfSchemaPatternValidator
             }
             else if (characterClassDepth == 0 && character == '.')
             {
-                translated.Append("[^\\r\\n]");
+                // .NET Regex 的 '.' 僅比對單一 UTF-16 code unit，需合併合法代理對為單一純量字元。
+                translated.Append("(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\r\\n\\uD800-\\uDFFF])");
                 continue;
             }
             else if (characterClassDepth == 0 && character is '^' or '$')

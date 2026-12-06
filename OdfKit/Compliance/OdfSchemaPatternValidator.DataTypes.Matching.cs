@@ -260,7 +260,23 @@ public static partial class OdfSchemaPatternValidator
 
     private static bool IsAnyUri(string value)
     {
-        XmlConvert.VerifyXmlChars(value ?? string.Empty);
+        string text = value ?? string.Empty;
+        XmlConvert.VerifyXmlChars(text);
+        int firstHash = text.IndexOf('#');
+        if (firstHash >= 0 && text.IndexOf('#', firstHash + 1) >= 0)
+        {
+            return false;
+        }
+
+        for (int index = 0; index < text.Length; index++)
+        {
+            if (text[index] == '%' &&
+                (index + 2 >= text.Length || !IsHexDigit(text[index + 1]) || !IsHexDigit(text[index + 2])))
+            {
+                return false;
+            }
+        }
+
         return true;
     }
 

@@ -298,7 +298,7 @@
       "profile": "OASIS_ODF_1_4_Extended",
       "expected": "valid",
       "roundTrip": "preserve-unknown",
-      "sha256": "090e3d4630016eb1230e02df3a2e9036129823418ca72f9b03f790bfc024a3f8",
+      "sha256": "1e42c83c98a8076f0fe9e4435a133b4471e5b4006362969d7170be9101f53a19",
       "notes": "Complex builder corpus fixture generated from the business deck cookbook scenario."
     },
     {
@@ -311,7 +311,7 @@
       "profile": "OASIS_ODF_1_4_Extended",
       "expected": "valid",
       "roundTrip": "preserve-unknown",
-      "sha256": "b01b13f36a9679b9cc5abf536015c2761420cd2a7c30dc0a766569954af63819",
+      "sha256": "22aee744585ddb4d91e5ce98fc56e91cdba4f62b1ffcdca16655554c8477780e",
       "notes": "Schema-clean complex builder corpus fixture generated from the annual report cookbook scenario."
     },
     {
@@ -324,7 +324,7 @@
       "profile": "OASIS_ODF_1_4_Extended",
       "expected": "valid",
       "roundTrip": "preserve-unknown",
-      "sha256": "289dfb39eee60fa36844679f5f9785dea2a140bc8e7c36b42c697c80d999d73c",
+      "sha256": "f8e28c4278085f570011884c6c242a3bdda0d74cb7533d8e86ceee7f7a3dfdc8",
       "notes": "Schema-clean complex builder corpus fixture generated from the financial model cookbook scenario."
     },
     {
@@ -337,7 +337,7 @@
       "profile": "OASIS_ODF_1_4_Extended",
       "expected": "valid",
       "roundTrip": "preserve-unknown",
-      "sha256": "0e02642644fd7e9d2c8ca6b90f6248c4fb119103fe73d0650aa5ab514b98752b",
+      "sha256": "a5b4f6f37e8907eb6606f7d8654d8af04b2c324ec90a328857c1e625617babe7",
       "notes": "Schema-clean complex builder corpus fixture generated from the flow diagram cookbook scenario."
     },
     {

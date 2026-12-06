@@ -7,6 +7,9 @@
   office:mimetype="application/vnd.oasis.opendocument.graphics"
   office:version="1.4">
   <office:automatic-styles>
+    <style:page-layout style:name="PM1">
+      <style:page-layout-properties/>
+    </style:page-layout>
     <style:style style:name="DecorativeGraphic" style:family="graphic">
       <style:graphic-properties draw:decorative="true"/>
     </style:style>
@@ -14,6 +17,9 @@
       <style:graphic-properties draw:decorative="false"/>
     </style:style>
   </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Default" style:page-layout-name="PM1"/>
+  </office:master-styles>
   <office:body>
     <office:drawing>
       <draw:page draw:name="page1" draw:master-page-name="Default">

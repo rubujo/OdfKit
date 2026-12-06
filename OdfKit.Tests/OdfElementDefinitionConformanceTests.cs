@@ -68,9 +68,10 @@ public class OdfElementDefinitionConformanceTests
     }
 
     private static bool HasUnexpectedBlockingIssues(OdfValidationReport report) =>
-        // 差異固定檔係以 Jing -i（關閉 DTD 相容 ID/IDREF 檢查）產生，會使用獨立的佔位符 IDREF="i1"，
-        // 因此於文法差異斷言中僅排除 ODF3144，其餘阻擋錯誤仍維持嚴格檢查。
-        report.Issues.Any(issue => issue.Severity is OdfIssueSeverity.Error or OdfIssueSeverity.Fatal && issue.RuleId != "ODF3144");
+        // 差異固定檔係以 Jing -i 產生並於獨立載體上使用佔位符參照（IDREF="i1"、樣式 "S1" 等），
+        // 因此於文法差異斷言中排除參照目標規則（ODF3144／ODF3147～ODF3150），其餘阻擋錯誤仍維持嚴格檢查。
+        report.Issues.Any(issue => issue.Severity is OdfIssueSeverity.Error or OdfIssueSeverity.Fatal &&
+            issue.RuleId is not ("ODF3144" or "ODF3147" or "ODF3148" or "ODF3149" or "ODF3150"));
 
     private static TheoryData<string, string> BuildGroupVersions()
     {

@@ -392,8 +392,8 @@ public partial class DrawingDocument : OdfDocument
             "xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" " +
             "office:version=\"" + OdfVersionInfo.DefaultVersionString + "\">" +
             "<office:styles></office:styles>" +
-            "<office:automatic-styles></office:automatic-styles>" +
-            "<office:master-styles></office:master-styles>" +
+            "<office:automatic-styles><style:page-layout style:name=\"PM1\"><style:page-layout-properties/></style:page-layout></office:automatic-styles>" +
+            "<office:master-styles><style:master-page style:name=\"Default\" style:page-layout-name=\"PM1\"/></office:master-styles>" +
             "</office:document-styles>";
     }
 

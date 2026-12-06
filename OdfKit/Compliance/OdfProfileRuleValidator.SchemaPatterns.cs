@@ -25,6 +25,7 @@ internal static partial class OdfProfileRuleValidator
         }
 
         DrawingResourceReferences references = new();
+        PackageReferences packageReferences = new();
         foreach (string entryName in GetProfileXmlEntries(package))
         {
             if (!package.HasEntry(entryName))
@@ -44,7 +45,8 @@ internal static partial class OdfProfileRuleValidator
                     issues,
                     closeInput: true,
                     package.LoadOptions.MaxXmlCharactersInDocument,
-                    references);
+                    references,
+                    packageReferences);
             }
             catch (IOException ex)
             {
@@ -66,6 +68,7 @@ internal static partial class OdfProfileRuleValidator
             }
         }
         references.Validate(profile, rule, issues);
+        packageReferences.Validate(profile, rule, issues);
     }
 
     private static IEnumerable<string> GetProfileXmlEntries(OdfPackage package)
@@ -117,8 +120,10 @@ internal static partial class OdfProfileRuleValidator
         }
 
         DrawingResourceReferences references = new();
-        ValidateRootSchemaPattern(stream, fileName, profile, schema, rule, issues, closeInput: false, maxXmlCharacters, references);
+        PackageReferences packageReferences = new();
+        ValidateRootSchemaPattern(stream, fileName, profile, schema, rule, issues, closeInput: false, maxXmlCharacters, references, packageReferences);
         references.Validate(profile, rule, issues);
+        packageReferences.Validate(profile, rule, issues);
     }
 
     private static void ValidateRootSchemaPattern(
@@ -130,7 +135,8 @@ internal static partial class OdfProfileRuleValidator
         List<OdfValidationIssue> issues,
         bool closeInput,
         long maxXmlCharacters,
-        DrawingResourceReferences references)
+        DrawingResourceReferences references,
+        PackageReferences packageReferences)
     {
         try
         {
@@ -204,6 +210,7 @@ internal static partial class OdfProfileRuleValidator
             ValidateChartRegressionPeriods(document.Root, packagePath, profile, schema, rule, issues);
             ValidateReferences(document.Root, packagePath, profile, schema, rule, issues);
             references.Collect(document.Root, packagePath, schema.Version);
+            packageReferences.Collect(document.Root, packagePath, schema.Version);
 
             var body = document.Root.Element(XName.Get("body", OdfNamespaces.Office));
             if (body is not null)

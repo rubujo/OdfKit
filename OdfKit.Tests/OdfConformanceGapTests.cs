@@ -427,6 +427,40 @@ public class OdfConformanceGapTests
         Assert.False(MatchesSyntheticDatatype("string", "😀a", new KeyValuePair<string, string>("length", "3")));
     }
 
+    [Fact]
+    public void CrossStreamMasterPagePageLayoutAndFontFaceReferencesResolveAcrossPackage()
+    {
+        const string VersionAttr = "1.4";
+        string validStyles = $"<office:document-styles xmlns:office='{OdfNamespaces.Office}' xmlns:style='{OdfNamespaces.Style}' xmlns:svg='{OdfNamespaces.Svg}' office:version='{VersionAttr}'><office:font-face-decls><style:font-face style:name='DejaVu Sans' svg:font-family='&quot;DejaVu Sans&quot;'/></office:font-face-decls><office:automatic-styles><style:page-layout style:name='Mpm1'/></office:automatic-styles><office:master-styles><style:master-page style:name='Default' style:page-layout-name='Mpm1'/></office:master-styles></office:document-styles>";
+        string validContent = $"<office:document-content xmlns:office='{OdfNamespaces.Office}' xmlns:style='{OdfNamespaces.Style}' xmlns:text='{OdfNamespaces.Text}' office:version='{VersionAttr}'><office:automatic-styles><style:style style:name='P1' style:family='paragraph' style:master-page-name='Default'><style:text-properties style:font-name='DejaVu Sans'/></style:style></office:automatic-styles><office:body><office:text><text:p text:style-name='P1'>Hello</text:p></office:text></office:body></office:document-content>";
+        OdfValidationReport validReport = ValidateContent(validContent, OdfDocumentKind.Text, OdfVersion.Odf14, styles: validStyles);
+        Assert.DoesNotContain(validReport.Issues, issue => issue.RuleId is "ODF3147" or "ODF3148" or "ODF3149" or "ODF3150");
+
+        string missingMasterAndFontContent = validContent
+            .Replace("style:master-page-name='Default'", "style:master-page-name='MissingMaster'", StringComparison.Ordinal)
+            .Replace("style:font-name='DejaVu Sans'", "style:font-name='MissingFont'", StringComparison.Ordinal);
+        string missingLayoutStyles = validStyles.Replace("style:page-layout-name='Mpm1'", "style:page-layout-name='MissingLayout'", StringComparison.Ordinal);
+        OdfValidationReport invalidReport = ValidateContent(missingMasterAndFontContent, OdfDocumentKind.Text, OdfVersion.Odf14, styles: missingLayoutStyles);
+        Assert.Contains(invalidReport.Issues, issue => issue.RuleId == "ODF3147");
+        Assert.Contains(invalidReport.Issues, issue => issue.RuleId == "ODF3148");
+        Assert.Contains(invalidReport.Issues, issue => issue.RuleId == "ODF3149");
+    }
+
+    [Fact]
+    public void CrossStreamStyleReferencesResolveCommonStylesAndIsolateAutomaticStyles()
+    {
+        const string VersionAttr = "1.4";
+        string styles = $"<office:document-styles xmlns:office='{OdfNamespaces.Office}' xmlns:style='{OdfNamespaces.Style}' office:version='{VersionAttr}'><office:styles><style:style style:name='CommonBody' style:family='paragraph'/></office:styles><office:automatic-styles><style:style style:name='StylesOnlyAuto' style:family='paragraph'/></office:automatic-styles></office:document-styles>";
+        string validContent = $"<office:document-content xmlns:office='{OdfNamespaces.Office}' xmlns:style='{OdfNamespaces.Style}' xmlns:text='{OdfNamespaces.Text}' office:version='{VersionAttr}'><office:automatic-styles><style:style style:name='ContentAuto' style:family='paragraph' style:parent-style-name='CommonBody'/></office:automatic-styles><office:body><office:text><text:p text:style-name='ContentAuto'>Auto</text:p><text:p text:style-name='CommonBody'>Common</text:p></office:text></office:body></office:document-content>";
+        OdfValidationReport validReport = ValidateContent(validContent, OdfDocumentKind.Text, OdfVersion.Odf14, styles: styles);
+        Assert.DoesNotContain(validReport.Issues, issue => issue.RuleId == "ODF3150");
+
+        string leakedAutoContent = validContent.Replace("text:style-name='CommonBody'", "text:style-name='StylesOnlyAuto'", StringComparison.Ordinal);
+        OdfValidationReport leakedAutoReport = ValidateContent(leakedAutoContent, OdfDocumentKind.Text, OdfVersion.Odf14, styles: styles);
+        Assert.Contains(leakedAutoReport.Issues, issue => issue.RuleId == "ODF3150" && issue.Severity == OdfIssueSeverity.Warning && issue.Message.Contains("StylesOnlyAuto", StringComparison.Ordinal));
+        Assert.True(leakedAutoReport.IsValid);
+    }
+
     private static bool MatchesSyntheticDatatype(string dataType, string value, params KeyValuePair<string, string>[] parameters)
     {
         var data = new OdfSchemaPatternNode(
