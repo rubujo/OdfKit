@@ -75,9 +75,9 @@ schema 名稱自動關聯也不證明 matcher 與 Jing 完全等價，更不涵�
 | --- | --- | --- |
 | P1／EXEMPT-001 | 裸 MathML 的完整 grammar。 | 明確的 validator-gap；現在有 `ODF3103` 警告，但沒有修成完整 MathML 驗證。 |
 | P1／EXEMPT-002 | SDK office:formula 相容形狀與 Database 參照語意。 | Database 已使用官方 grammar，不再豁免；office:formula 非官方 body 分支，仍有明示相容限制，不能算成官方 Formula 合規。 |
-| P1／GAP-001 | IDREF、style/name、跨串流參照的目標解析與 scope。 | 重複 `xml:id` 已修正；沒有因此宣稱全部參照可解析。 |
+| P1／GAP-001 | IDREF、style/name、跨串流參照的目標解析與 scope。 | partial；已加入重複 `xml:id`、同串流 `IDREF`/`IDREFS` 解析（`ODF3144`）、樣式 `(style:name, style:family)` 唯一性（`ODF3145`）與 `table:named-expressions` 名稱唯一性（`ODF3146`）；沒有因此宣稱跨串流參照已全數涵蓋。 |
 | P1／GAP-003 | QName／namespacedToken 的 namespace 與相等比較。 | data 節點已接入目前元素的 prefix binding 與 whitespace collapse；literal QName 的展開名稱相等比較及完整 facet 證據仍未完成。 |
-| P1／GAP-002 | XML Schema whitespace/value-space/facet／regex 與 RELAX NG 引擎的完整等價性。 | evidence-gap；已修正屬性與子內容選擇不同 choice 分支的缺陷，但仍需按官方實際 pattern 的正負 oracle 持續盤點，不能聲稱整個 matcher 已認證。 |
+| P1／GAP-002 | XML Schema whitespace/value-space/facet／regex 與 RELAX NG 引擎的完整等價性。 | evidence-gap；已修正屬性與子內容選擇不同 choice 分支、W3C regex `.`／`\s`／`\S`／`\w`／`\W` 語義、`float`/`double` 科學記號與 `INF`/`NaN` facet 比較及值空間 enumeration 比對，但仍需以 Jing 正負 oracle 交叉驗證，不能聲稱整個 matcher 已認證。 |
 | P1／GAP-004 | RDF metadata 列舉、relative IRI 與 pkg ontology 關係。 | 有 RDF API，但缺 profile 層的完整條款證據；不能歸為沒有 RDF 功能。 |
 | P1／GAP-005 | package consumer 的完整 IRI 解析步驟。 | ZIP 路徑安全不等於 IRI consumer 合規；先盤點各 resolver，不以一律拒絕 `..` 取代規範。 |
 | P1／CRYPTO-001～002 | 簽章真實性、信任、撤銷及 encryption 的版本／profile 組合。 | 有專用 API、schema 與外部 corpus；profile grammar 通過不代表密碼學與所有組合合規。 |

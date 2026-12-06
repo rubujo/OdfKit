@@ -326,6 +326,143 @@ public class OdfConformanceGapTests
         Assert.Contains(ValidateContent(unbound, OdfDocumentKind.Text, version).Issues, issue => issue.RuleId == "ODF3101");
     }
 
+    [Theory]
+    [InlineData(OdfVersion.Odf12)]
+    [InlineData(OdfVersion.Odf13)]
+    [InlineData(OdfVersion.Odf14)]
+    public void IdRefAndIdRefsResolveWithinDocumentIncludingForwardReferences(OdfVersion version)
+    {
+        string versionStr = OdfVersionInfo.ToVersionString(version);
+        string validText = $"<office:document-content xmlns:office='{OdfNamespaces.Office}' xmlns:text='{OdfNamespaces.Text}' office:version='{versionStr}'><office:body><office:text><text:list text:continue-list='list-two'><text:list-item><text:p>First</text:p></text:list-item></text:list><text:list xml:id='list-two'><text:list-item><text:p>Second</text:p></text:list-item></text:list></office:text></office:body></office:document-content>";
+        OdfValidationReport validTextReport = ValidateContent(validText, OdfDocumentKind.Text, version);
+        Assert.DoesNotContain(validTextReport.Issues, issue => issue.RuleId == "ODF3144");
+
+        string missingSingleRef = validText.Replace("list-two", "missing-list", StringComparison.Ordinal);
+        string invalidText = missingSingleRef.Replace("xml:id='missing-list'", "xml:id='list-two'", StringComparison.Ordinal);
+        OdfValidationReport invalidTextReport = ValidateContent(invalidText, OdfDocumentKind.Text, version);
+        Assert.Contains(invalidTextReport.Issues, issue => issue.RuleId == "ODF3144");
+
+        string validPresentation = $"<office:document-content xmlns:office='{OdfNamespaces.Office}' xmlns:draw='{OdfNamespaces.Draw}' xmlns:presentation='{OdfNamespaces.Presentation}' xmlns:svg='{OdfNamespaces.Svg}' xmlns:smil='{OdfNamespaces.Smil}' xmlns:anim='{OdfNamespaces.Anim}' office:version='{versionStr}'><office:body><office:presentation><draw:page draw:name='p1' draw:nav-order='s2 s1'><draw:rect xml:id='s1' draw:id='s1' svg:width='1cm' svg:height='1cm' svg:x='0cm' svg:y='0cm'/><draw:rect xml:id='s2' draw:id='s2' svg:width='1cm' svg:height='1cm' svg:x='2cm' svg:y='0cm'/><anim:par smil:endsync='first'/></draw:page></office:presentation></office:body></office:document-content>";
+        OdfValidationReport validPresentationReport = ValidateContent(validPresentation, OdfDocumentKind.Presentation, version);
+        Assert.DoesNotContain(validPresentationReport.Issues, issue => issue.RuleId == "ODF3144");
+
+        string missingIdRefs = validPresentation
+            .Replace("draw:nav-order='s2 s1'", "draw:nav-order='s2 missing-shape'", StringComparison.Ordinal)
+            .Replace("smil:endsync='first'", "smil:endsync='missing-anim'", StringComparison.Ordinal);
+        OdfValidationReport invalidPresentationReport = ValidateContent(missingIdRefs, OdfDocumentKind.Presentation, version);
+        Assert.Equal(2, invalidPresentationReport.Issues.Count(issue => issue.RuleId == "ODF3144"));
+    }
+
+    [Fact]
+    public void DuplicateStyleNameAndNamedRangeAreRejected()
+    {
+        const string VersionAttr = "1.4";
+        string distinctFamilyXml = $"<office:document-content xmlns:office='{OdfNamespaces.Office}' xmlns:style='{OdfNamespaces.Style}' xmlns:text='{OdfNamespaces.Text}' office:version='{VersionAttr}'><office:automatic-styles><style:style style:name='SharedName' style:family='paragraph'/><style:style style:name='SharedName' style:family='text'/></office:automatic-styles><office:body><office:text><text:p/></office:text></office:body></office:document-content>";
+        OdfValidationReport distinctReport = ValidateContent(distinctFamilyXml, OdfDocumentKind.Text, OdfVersion.Odf14);
+        Assert.DoesNotContain(distinctReport.Issues, issue => issue.RuleId == "ODF3145");
+
+        string duplicateStyleXml = distinctFamilyXml.Replace("style:family='text'", "style:family='paragraph'", StringComparison.Ordinal);
+        OdfValidationReport duplicateStyleReport = ValidateContent(duplicateStyleXml, OdfDocumentKind.Text, OdfVersion.Odf14);
+        Assert.Contains(duplicateStyleReport.Issues, issue => issue.RuleId == "ODF3145");
+
+        string duplicateNamedRangeXml = $"<office:document-content xmlns:office='{OdfNamespaces.Office}' xmlns:table='{OdfNamespaces.Table}' office:version='{VersionAttr}'><office:body><office:spreadsheet><table:table table:name='Sheet1'><table:table-row><table:table-cell/></table:table-row></table:table><table:named-expressions><table:named-range table:name='DupName' table:cell-range-address='$Sheet1.$A$1'/><table:named-expression table:name='DupName' table:expression='of:=[.A1]'/></table:named-expressions></office:spreadsheet></office:body></office:document-content>";
+        OdfValidationReport duplicateNamedRangeReport = ValidateContent(duplicateNamedRangeXml, OdfDocumentKind.Spreadsheet, OdfVersion.Odf14);
+        Assert.Contains(duplicateNamedRangeReport.Issues, issue => issue.RuleId == "ODF3146");
+    }
+
+    [Theory]
+    [InlineData(".", "a", true)]
+    [InlineData(".", "\n", false)]
+    [InlineData(".", "\r", false)]
+    [InlineData("\\s+", " \t\r\n", true)]
+    [InlineData("\\s+", "\u00A0", false)]
+    [InlineData("\\S+", "abc", true)]
+    [InlineData("\\S+", "a b", false)]
+    [InlineData("\\w+", "abc123", true)]
+    [InlineData("\\w+", "abc_123", false)]
+    [InlineData("\\w+", "a b", false)]
+    [InlineData("[\\s]+", " \n", true)]
+    [InlineData("[\\s]+", "\u00A0", false)]
+    [InlineData("[a\\Wb]+", "a-b", true)]
+    [InlineData("[.]", ".", true)]
+    [InlineData("[.]", "a", false)]
+    public void XmlSchemaPatternRegexSemanticsMatchW3cSpecification(string pattern, string value, bool expected)
+    {
+        Assert.Equal(expected, MatchesSyntheticDatatype("string", value, new KeyValuePair<string, string>("pattern", pattern)));
+    }
+
+    [Theory]
+    [InlineData("double", "1e2", "100", "200", true)]
+    [InlineData("double", "-1.5E+2", "-200", "-100", true)]
+    [InlineData("double", "INF", "0", "INF", true)]
+    [InlineData("double", "-INF", "-INF", "0", true)]
+    [InlineData("double", "NaN", "-INF", "INF", false)]
+    [InlineData("float", "1.5e1", "10", "20", true)]
+    [InlineData("float", "NaN", "-100", "100", false)]
+    public void FloatAndDoubleRangeFacetsHandleScientificNotationInfinityAndNan(string dataType, string value, string minInclusive, string maxInclusive, bool expected)
+    {
+        Assert.Equal(expected, MatchesSyntheticDatatype(
+            dataType,
+            value,
+            new KeyValuePair<string, string>("minInclusive", minInclusive),
+            new KeyValuePair<string, string>("maxInclusive", maxInclusive)));
+    }
+
+    [Theory]
+    [InlineData("decimal", "1.0", "1", true)]
+    [InlineData("integer", "01", "1", true)]
+    [InlineData("double", "1e2", "100", true)]
+    [InlineData("string", "alpha", "alpha", true)]
+    [InlineData("string", "gamma", "alpha", false)]
+    public void EnumerationAndLengthFacetsFollowXmlSchemaValueSpace(string dataType, string value, string enumValue, bool expected)
+    {
+        Assert.Equal(expected, MatchesSyntheticDatatype(
+            dataType,
+            value,
+            new KeyValuePair<string, string>("enumeration", enumValue)));
+
+        Assert.True(MatchesSyntheticDatatype("string", "😀a", new KeyValuePair<string, string>("length", "2")));
+        Assert.False(MatchesSyntheticDatatype("string", "😀a", new KeyValuePair<string, string>("length", "3")));
+    }
+
+    private static bool MatchesSyntheticDatatype(string dataType, string value, params KeyValuePair<string, string>[] parameters)
+    {
+        var data = new OdfSchemaPatternNode(
+            OdfSchemaPatternNodeKind.Data,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            dataType,
+            string.Empty,
+            [],
+            [],
+            parameters,
+            "http://www.w3.org/2001/XMLSchema-datatypes");
+        var root = new OdfSchemaPatternNode(
+            OdfSchemaPatternNodeKind.Element,
+            string.Empty,
+            "urn:regression",
+            "value",
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            [],
+            [data]);
+        var schema = new OdfSchemaSet(
+            OdfVersion.Odf14,
+            new Uri("https://www.w3.org/TR/xmlschema-2/#facets"),
+            "2004-10-28",
+            [],
+            [],
+            [],
+            [new OdfSchemaPatternDefinition("root", [root])]);
+        return OdfSchemaPatternValidator.ValidateElement(
+            new XElement(XName.Get("value", "urn:regression"), value),
+            schema,
+            "root").IsMatch;
+    }
+
     private static string WrapForeignText(OdfVersion version, string body) =>
         $"<office:document-content xmlns:office='{OdfNamespaces.Office}' xmlns:text='{OdfNamespaces.Text}' xmlns:draw='{OdfNamespaces.Draw}' xmlns:svg='{OdfNamespaces.Svg}' xmlns:f='urn:test:foreign' office:version='{OdfVersionInfo.ToVersionString(version)}'><office:body><office:text>{body}</office:text></office:body></office:document-content>";
 

@@ -202,6 +202,7 @@ internal static partial class OdfProfileRuleValidator
             ValidateScopedAttributeConstraints(document.Root, packagePath, profile, schema, rule, issues);
             ValidateStyleCooccurrence(document.Root, packagePath, profile, schema, rule, issues);
             ValidateChartRegressionPeriods(document.Root, packagePath, profile, schema, rule, issues);
+            ValidateReferences(document.Root, packagePath, profile, schema, rule, issues);
             references.Collect(document.Root, packagePath, schema.Version);
 
             var body = document.Root.Element(XName.Get("body", OdfNamespaces.Office));

@@ -467,6 +467,13 @@ public static partial class OdfSchemaPatternValidator
             return string.Equals(value, literal, StringComparison.Ordinal);
         }
 
+        if ((type is "float" or "xsd:float" or "double" or "xsd:double") &&
+            TryParseXmlFloatOrDouble(type, value, out double leftFloat) &&
+            TryParseXmlFloatOrDouble(type, literal, out double rightFloat))
+        {
+            return (double.IsNaN(leftFloat) && double.IsNaN(rightFloat)) || leftFloat == rightFloat;
+        }
+
         if (IsNumericDatatype(type) &&
             TryCompareXmlDecimals(value, literal, out int numericComparison))
         {

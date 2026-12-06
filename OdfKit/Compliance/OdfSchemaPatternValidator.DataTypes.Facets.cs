@@ -34,7 +34,7 @@ public static partial class OdfSchemaPatternValidator
         }
 
         return enumerations.Count == 0 ||
-            enumerations.Any(item => string.Equals(item, value, StringComparison.Ordinal));
+            enumerations.Any(item => LiteralValuesEqual(dataType, value, item));
     }
 
     private static bool MatchesDataParameter(string dataType, string name, string parameterValue, string value)
@@ -42,13 +42,13 @@ public static partial class OdfSchemaPatternValidator
         switch (name)
         {
             case "minInclusive":
-                return CompareFacetValues(value, parameterValue) >= 0;
+                return TryCompareFacetValues(dataType, value, parameterValue, out int minInclusiveComparison) && minInclusiveComparison >= 0;
             case "maxInclusive":
-                return CompareFacetValues(value, parameterValue) <= 0;
+                return TryCompareFacetValues(dataType, value, parameterValue, out int maxInclusiveComparison) && maxInclusiveComparison <= 0;
             case "minExclusive":
-                return CompareFacetValues(value, parameterValue) > 0;
+                return TryCompareFacetValues(dataType, value, parameterValue, out int minExclusiveComparison) && minExclusiveComparison > 0;
             case "maxExclusive":
-                return CompareFacetValues(value, parameterValue) < 0;
+                return TryCompareFacetValues(dataType, value, parameterValue, out int maxExclusiveComparison) && maxExclusiveComparison < 0;
             case "length":
             case "minLength":
             case "maxLength":
@@ -81,28 +81,67 @@ public static partial class OdfSchemaPatternValidator
         for (int index = 0; index < pattern.Length; index++)
         {
             char character = pattern[index];
-            if (character == '\\')
+            if (character == '\\' && index + 1 < pattern.Length)
             {
-                if (index + 1 < pattern.Length && pattern[index + 1] is 'i' or 'c' or 'I' or 'C')
+                char escaped = pattern[index + 1];
+                if (escaped is 'i' or 'c' or 'I' or 'C')
                 {
                     // XML Schema 的 \i、\c 是名稱起始字元與名稱字元，.NET 沒有對應的跳脫序列。
-                    translated.Append(TranslateNameCharacterClass(pattern[++index], characterClassDepth > 0));
+                    translated.Append(TranslateNameCharacterClass(escaped, characterClassDepth > 0));
+                    index++;
                     continue;
                 }
-                translated.Append(character);
-                if (index + 1 < pattern.Length)
+
+                if (escaped == 's')
                 {
-                    translated.Append(pattern[++index]);
+                    translated.Append(characterClassDepth > 0 ? " \\t\\r\\n" : "[ \\t\\r\\n]");
+                    index++;
+                    continue;
                 }
+
+                if (escaped == 'S' && characterClassDepth == 0)
+                {
+                    translated.Append("[^ \\t\\r\\n]");
+                    index++;
+                    continue;
+                }
+
+                if (escaped == 'w' && characterClassDepth == 0)
+                {
+                    translated.Append("[^\\p{P}\\p{Z}\\p{C}]");
+                    index++;
+                    continue;
+                }
+
+                if (escaped == 'W')
+                {
+                    translated.Append(characterClassDepth > 0 ? "\\p{P}\\p{Z}\\p{C}" : "[\\p{P}\\p{Z}\\p{C}]");
+                    index++;
+                    continue;
+                }
+
+                translated.Append(character);
+                translated.Append(escaped);
+                index++;
+                continue;
+            }
+            if (character == '\\')
+            {
+                translated.Append(character);
                 continue;
             }
             if (character == '[')
             {
                 characterClassDepth++;
             }
-            else if (character == ']')
+            else if (character == ']' && characterClassDepth > 0)
             {
                 characterClassDepth--;
+            }
+            else if (characterClassDepth == 0 && character == '.')
+            {
+                translated.Append("[^\\r\\n]");
+                continue;
             }
             else if (characterClassDepth == 0 && character is '^' or '$')
             {
@@ -130,11 +169,27 @@ public static partial class OdfSchemaPatternValidator
         return (escape is 'i' or 'c' ? "[" : "[^") + ranges + "]";
     }
 
-    private static int CompareFacetValues(string value, string parameterValue)
+    private static bool TryCompareFacetValues(string dataType, string value, string parameterValue, out int comparison)
     {
+        if (dataType is "float" or "xsd:float" or "double" or "xsd:double")
+        {
+            if (!TryParseXmlFloatOrDouble(dataType, value, out double leftFloat) ||
+                !TryParseXmlFloatOrDouble(dataType, parameterValue, out double rightFloat) ||
+                double.IsNaN(leftFloat) ||
+                double.IsNaN(rightFloat))
+            {
+                comparison = 0;
+                return false;
+            }
+
+            comparison = leftFloat.CompareTo(rightFloat);
+            return true;
+        }
+
         if (TryCompareXmlDecimals(value, parameterValue, out int decimalComparison))
         {
-            return decimalComparison;
+            comparison = decimalComparison;
+            return true;
         }
 
         DateTimeOffset leftDate;
@@ -142,10 +197,50 @@ public static partial class OdfSchemaPatternValidator
         if (DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out leftDate) &&
             DateTimeOffset.TryParse(parameterValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out rightDate))
         {
-            return leftDate.CompareTo(rightDate);
+            comparison = leftDate.CompareTo(rightDate);
+            return true;
         }
 
-        return string.CompareOrdinal(value, parameterValue);
+        comparison = string.CompareOrdinal(value, parameterValue);
+        return true;
+    }
+
+    private static bool TryParseXmlFloatOrDouble(string dataType, string literal, out double number)
+    {
+        string normalized = NormalizeDatatypeWhitespace(dataType, literal);
+        if (string.Equals(normalized, "NaN", StringComparison.Ordinal))
+        {
+            number = double.NaN;
+            return true;
+        }
+
+        if (string.Equals(normalized, "INF", StringComparison.Ordinal))
+        {
+            number = double.PositiveInfinity;
+            return true;
+        }
+
+        if (string.Equals(normalized, "-INF", StringComparison.Ordinal))
+        {
+            number = double.NegativeInfinity;
+            return true;
+        }
+
+        const NumberStyles NumericStyles =
+            NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
+        if (dataType is "float" or "xsd:float")
+        {
+            if (!float.TryParse(normalized, NumericStyles, CultureInfo.InvariantCulture, out float parsedFloat))
+            {
+                number = 0;
+                return false;
+            }
+
+            number = parsedFloat;
+            return true;
+        }
+
+        return double.TryParse(normalized, NumericStyles, CultureInfo.InvariantCulture, out number);
     }
 
     private static bool MatchesLengthParameter(string dataType, string name, string parameterValue, string value)

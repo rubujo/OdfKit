@@ -218,10 +218,10 @@
     {
       "id": "GAP-001",
       "scope": "validator",
-      "status": "validator-gap",
+      "status": "partial",
       "priority": "P1",
       "requirement": "ID/IDREF 與名稱參照不能只驗證葉節點 lexical type。",
-      "assessment": "MatchesDataType 對 IDREF 僅檢查 NCName；沒有建立全文件 IDREF 目標解析。style、named range 與跨串流參照亦缺完整規範對照。",
+      "assessment": "已在 OdfProfileRuleValidator.References.cs 新增同 XML 串流 IDREF/IDREFS 對 xml:id 的解析（ODF3144，含前向參照與 ODF 1.2～1.4 版本判斷）、同 office:styles / office:automatic-styles 內 (style:name, style:family) 唯一性（ODF3145），以及 table:named-expressions 內名稱唯一性（ODF3146）；跨串流參照與其他名稱參考範圍仍待擴充。",
       "clauses": [
         "ODF-1.2/packages/7.2",
         "ODF-1.2/schema/18.2",
@@ -243,10 +243,20 @@
         "ODF-1.4/schema/9.4.12"
       ],
       "implementation": [
-        "OdfKit/Compliance/OdfSchemaPatternValidator.DataTypes.Matching.cs"
+        "OdfKit/Compliance/OdfSchemaPatternValidator.DataTypes.Matching.cs",
+        "OdfKit/Compliance/OdfProfileRuleValidator.References.cs"
       ],
-      "tests": [],
-      "nextAction": "依各版本與各參照種類建立 scope；補不存在、重複、前向及跨串流目標案例。"
+      "tests": [
+        {
+          "path": "OdfKit.Tests/OdfConformanceGapTests.cs",
+          "symbol": "IdRefAndIdRefsResolveWithinDocumentIncludingForwardReferences"
+        },
+        {
+          "path": "OdfKit.Tests/OdfConformanceGapTests.cs",
+          "symbol": "DuplicateStyleNameAndNamedRangeAreRejected"
+        }
+      ],
+      "nextAction": "依各版本擴充跨串流參照（例如 form / font-face-decls / draw-page）與剩餘參照範圍案例。"
     },
     {
       "id": "GAP-002",
@@ -254,7 +264,7 @@
       "status": "evidence-gap",
       "priority": "P1",
       "requirement": "RELAX NG matcher 與 XML Schema datatype/facet 的語義要有逐條差異證據。",
-      "assessment": "已修正 $/^ 與完整字串匹配，但 .NET regex 轉譯不是完整 XML Schema regex 引擎；所有 whitespace、Unicode、class、facet/value-space 組合尚無完整 oracle。",
+      "assessment": "已修正 $/^、完整字串匹配、`.` / `\\s` / `\\S` / `\\w` / `\\W` 轉譯、`float`/`double` 科學記號與 `INF`/`-INF`/`NaN` facet 比較及值空間 enumeration 比對，但 .NET regex 轉譯仍非完整 XML Schema regex 引擎且尚缺 Jing 交叉 oracle。",
       "clauses": [
         "ODF-1.0/spec/1.4",
         "ODF-1.0/spec/17.7.1",
@@ -275,6 +285,18 @@
         {
           "path": "OdfKit.Tests/OasisOdf13RegressionTests.cs",
           "symbol": "XmlSchemaPatternKeepsLiteralAnchorsAndCharacterClasses"
+        },
+        {
+          "path": "OdfKit.Tests/OdfConformanceGapTests.cs",
+          "symbol": "XmlSchemaPatternRegexSemanticsMatchW3cSpecification"
+        },
+        {
+          "path": "OdfKit.Tests/OdfConformanceGapTests.cs",
+          "symbol": "FloatAndDoubleRangeFacetsHandleScientificNotationInfinityAndNan"
+        },
+        {
+          "path": "OdfKit.Tests/OdfConformanceGapTests.cs",
+          "symbol": "EnumerationAndLengthFacetsFollowXmlSchemaValueSpace"
         }
       ],
       "nextAction": "依官方 RNG 實際用到的型別/facet/pattern 產生有界正負樣本，與 Jing 交叉比對；不能只增加相同實作的單元測試。"
