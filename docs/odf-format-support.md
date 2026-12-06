@@ -534,15 +534,11 @@ inflate 後大小等於 `manifest:size`。金鑰為 `Argon2id(SHA-256(密碼), s
 在 26.8.0 上完整重跑並通過（net8.0／net10.0 皆成功）；上方以 26.2／26.2.4.2 記載的逐項加密演算法
 與 manifest schema 位元組級比對結果，仍是對該版本當時所做的專項驗證，尚未針對 26.8 重跑。
 `odf-external-baseline.yml` 另由目前 CLI 產生 wholesome 封裝，抽出 manifest 後以固定版本、
-固定 SHA-256 的 LibreOffice extended schema 與 Jing 作阻擋驗證（不涉及真機開啟）。
+固定 SHA-256 的 LibreOffice extended schema（`26.2.4.2`，已驗證 SHA-256；執行期實機互通已更新為 `26.8.3`）與 Jing 作阻擋驗證（不涉及真機開啟）。
 
 已知缺口：
 
-- `libreoffice-interop.yml` 目前不含任何以真實 LibreOffice 開啟 wholesome（AES-256-GCM）加密
-  文件的測試——soffice headless 命令列本身未提供傳遞開啟密碼的旗標（僅互動式 GUI 才會彈出密碼
-  對話框），因此無法比照其他文件類型走 `RunSoffice` 真機轉檔驗證；wholesome 的互通證據目前僅
-  來自上方 `EncryptionInteropCorpusTests`（靜態 fixture）與 `odf-external-baseline.yml` 的
-  Jing schema 驗證，不包含真機開啟。
+- `libreoffice-interop.yml` 中的 `soffice --headless --convert-to` 命令列本身未提供傳遞開啟密碼的旗標（僅互動式 GUI 才會彈出密碼對話框），因此無法比照其他文件類型走 `RunSoffice` CLI 轉檔驗證；wholesome（AES-256-GCM）寫入方向的真機 LibreOffice 互通已改由每週 `libreoffice-interop.yml` 雙 TFM workflow 透過 Python UNO bridge（`LibreOfficeScriptingInteropTests.LibreOfficeUnoOpensOdfKitWholesomeEncryptedDocument`）實機開啟驗證，並搭配上方 `EncryptionInteropCorpusTests`（靜態 fixture）與 `odf-external-baseline.yml` 的 Jing manifest schema 檢查。
 - OpenPGP 寫入已改為 ODF 1.4 Part 2 的封裝形狀：整個 package 共用 256-bit session key，
   entry 先 deflate、以壓縮後未加密資料前 1024 bytes 計算 `#sha256-1k`，再以 AES-256-CBC
   加密並以 ZIP `STORED` 儲存。收件人的完整 OpenPGP encrypted message 位於根層
@@ -570,7 +566,7 @@ inflate 後大小等於 `manifest:size`。金鑰為 `Argon2id(SHA-256(密碼), s
   報表詳細設計、ODI 中繼資料擴充與分組圖層）已查證為不可行並從規劃中移除。
 - RDF-1 基礎 ✅：封裝根目錄的 `manifest.rdf`（與 LibreOffice 一致；舊版 OdfKit 寫在 `META-INF/manifest.rdf`，載入仍接受、存檔時搬到根目錄）文件層往返、`rdf:type` 與具型別節點、`pkg:` ontology 同步；corpus 含 `repo-generated-manifest-rdf-text`（`RdfMetadataTests`、`RdfRealWorldLayoutTests`）。
 - LOEXT-1 基礎 ✅：`loext:decorative` 載入映射至 `draw:decorative`（`OdfLoExtInteropEngine`、`LoExtInteropTests`）。
-- repo 內 corpus 已擴充至 266 筆 fixtures（`tools/OdfCorpusGenerator` + 手工負向／版本特例，詳見 [Corpus Manifest 規則](corpus-manifest.md)）；
+- repo 內 corpus 已擴充至 278 筆 fixtures（`tools/OdfCorpusGenerator` + 手工負向／版本特例，詳見 [Corpus Manifest 規則](corpus-manifest.md)）；
   外部 ODF Validator baseline corpus 仍可依 `ODFKIT_PARITY_CORPUS_ROOT` 選用擴充。
 - Typed DOM 已新增 `office:text`、`table:table`、`draw:page`、`office:presentation`／`office:drawing` 與次格式 `office:chart`／`office:image`／`office:database`／`office:spreadsheet` content model facade（Wave 1 M-3）；
   `tools/OdfSchemaGenerator/oasis-odf14-dom-wrappers.json` 供手動重產 DOM wrappers。

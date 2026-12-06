@@ -52,30 +52,25 @@ pwsh eng/Benchmark-Stable.ps1 -Filter "*StandardPackageOpenBenchmarks*"
 
 ## 最新本機重新驗證
 
-2026-10-01 於 Windows 10.0.26300、.NET 10.0.12 執行
-`pwsh eng/Benchmark-StandardDocuments.ps1 -NoRestore`。量測對象是 `d5be9a05` 加上尚未提交的
-`OdsStreamReader` 與 `OdtStreamReader` 變更的工作樹。Release 建置為 0 警告、0 錯誤；下列九個大型
-情境各自在獨立子處理程序執行一次，且都完成決定性語意檢查碼驗證。這些是單機冷啟動量測，不是跨機器
-效能承諾。
+2026-12-06 於 Windows 10.0.26300.0（X64）、.NET 10.0.15 執行三次
+`pwsh eng/Benchmark-StandardDocuments.ps1 -NoRestore`，並以
+`pwsh eng/New-PerformanceBudgetCandidate.ps1` 與 `pwsh eng/Test-PerformanceBudgets.ps1`
+彙整並驗證 3 次中位數候選報告（`eng/performance-budgets.json` 維持 `"status": "collecting"`，不以本機硬體數字鎖定 CI 門檻）。
+量測對象為 `5b147499` 加上本輪變更的工作樹；Release 建置為 0 警告、0 錯誤，九個大型情境皆於獨立子處理程序執行並通過決定性語意檢查碼驗證。這些仍為單機量測，不是跨機器效能承諾。
 
-| 情境 | API／模型 | 規模 | 耗時 | GC 累積配置量 | 峰值工作集 |
-|------|----------|------|------|----------------|------------|
-| ODS 串流寫入 | `OdsStreamWriter` | 1,000,000 列 × 10 欄 | `5,293.9 ms` | `714.8 MB` | `318.7 MB` |
-| ODS 串流讀取 | `OdsStreamReader` | 50,000 列 × 10 欄 | `1,043.9 ms` | `100.9 MB` | `52.5 MB` |
-| ODS DOM 來回讀寫 | `SpreadsheetDocument` | 三工作表複雜 DOM | `212.2 ms` | `68.4 MB` | `197.6 MB` |
-| ODT 串流寫入 | `OdtStreamWriter` | 100,000 個結構節點 | `234.3 ms` | `8.6 MB` | `41.8 MB` |
-| ODT 串流讀取 | `OdtStreamReader` | 100,000 個結構節點 | `160.3 ms` | `35.5 MB` | `46.5 MB` |
-| ODT DOM 來回讀寫 | `TextDocument` | 20,000 個複合節點 | `269.8 ms` | `35.6 MB` | `82.9 MB` |
-| ODP 結構寫入 | `PresentationDocument` | 500 張結構密集投影片 | `376.2 ms` | `66.9 MB` | `58.3 MB` |
-| ODP 結構讀取 | `PresentationDocument` | 500 張結構密集投影片 | `203.8 ms` | `13.3 MB` | `67.6 MB` |
-| ODP 媒體 DOM 來回讀寫 | `PresentationDocument` | 100 張媒體密集投影片 | `137.9 ms` | `10.7 MB` | `63.4 MB` |
+| 情境 | API／模型 | 規模 | 中位數耗時 | 中位數 GC 累積配置量 | 中位數峰值工作集 |
+|------|----------|------|------------|----------------------|------------------|
+| ODS 串流寫入 | `OdsStreamWriter` | 1,000,000 列 × 10 欄 | `5,505.4 ms` | `715.0 MB` | `320.0 MB` |
+| ODS 串流讀取 | `OdsStreamReader` | 50,000 列 × 10 欄 | `936.6 ms` | `150.1 MB` | `53.7 MB` |
+| ODS DOM 來回讀寫 | `SpreadsheetDocument` | 三工作表複雜 DOM | `268.1 ms` | `68.4 MB` | `199.0 MB` |
+| ODT 串流寫入 | `OdtStreamWriter` | 100,000 個結構節點 | `210.9 ms` | `9.2 MB` | `43.5 MB` |
+| ODT 串流讀取 | `OdtStreamReader` | 100,000 個結構節點 | `166.3 ms` | `35.5 MB` | `48.0 MB` |
+| ODT DOM 來回讀寫 | `TextDocument` | 20,000 個複合節點 | `249.8 ms` | `38.6 MB` | `87.1 MB` |
+| ODP 結構寫入 | `PresentationDocument` | 500 張結構密集投影片 | `383.9 ms` | `70.9 MB` | `60.7 MB` |
+| ODP 結構讀取 | `PresentationDocument` | 500 張結構密集投影片 | `267.2 ms` | `13.5 MB` | `73.7 MB` |
+| ODP 媒體 DOM 來回讀寫 | `PresentationDocument` | 100 張媒體密集投影片 | `198.2 ms` | `11.1 MB` | `66.0 MB` |
 
-**與前次（2026-07-26）數字的關係：** ODS 與 ODT 串流讀取兩列受這次 Reader 最佳化直接影響
-（不再為每列、每格建立 `XmlSubtreeReader`）：ODS 串流讀取由 `2,758.3 ms`／`699.0 MB` 降為
-`1,043.9 ms`／`100.9 MB`，ODT 串流讀取由 `320.2 ms`／`101.2 MB` 降為 `160.3 ms`／`35.5 MB`。
-其餘各列與前次的差異**不能全部歸因於本次變更**：兩次量測之間還有其他提交，.NET 執行階段也由
-`10.0.10` 變為 `10.0.12`，單次冷啟動量測本身的變動也很大（例如 ODS、ODT 的 DOM 來回讀寫耗時降幅
-遠大於任何單一變更的預期）。本表為當下的單次量測，未逐列歸因。
+與前次單次冷啟動記錄（2026-10-01，.NET `10.0.12`）的差異包含執行階段版本與背景環境負載變動，本表為三輪中位數實測，未將所有差異歸因於單一變更。
 
 Reader 覆蓋依產品 API 分層：ODS 與 ODT 使用專用串流 Reader；ODP 目前沒有串流
 Reader，因此以 `PresentationDocument` 載入及遍歷完整結構。三種格式另由

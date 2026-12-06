@@ -2,6 +2,12 @@
 
 本檔案依 [Keep a Changelog](https://keepachangelog.com/) 慣例，記錄 OdfKit 對外可見的重大里程碑。
 
+## [Unreleased]
+
+- **核心套件移除 `CSharpMath` 預發行相依**：改以淨室實作的有界遞迴下降剖析器 `OdfLatexParser`（依 W3C MathML 3.0 Presentation Markup 規格，限制 65,536 字元／64 層巢狀／16,384 節點）取代 `CSharpMath 1.0.0-pre.2`，消除核心 `OdfKit` 的 NuGet 預發行相依（`NU5104`）。
+- **全面補齊 21 個 NuGet 套件 `PublicApiAnalyzers` 覆蓋**：為剩餘 7 個 `OdfKit.Extensions.*` 套件（`Html`、`Pdf`、`Imaging`、`Ooxml`、`Rendering`、`Rdf`、`Collaboration`）啟用 `Microsoft.CodeAnalysis.PublicApiAnalyzers` 與雙 TFM `PublicAPI.Unshipped.txt` 基線，並將 `OdfKit.Extensions.Html` 與 `OdfKit.Extensions.Pdf` 的 9 個可選參數方法展開為明確多載鏈（`RS0026`）；維持 `0.0.1` 未發布狀態。
+- **強化 ODF 合規參照與 XML Schema facet 語義（`GAP-001`／`GAP-002`）**：新增同串流 `IDREF`/`IDREFS` 解析（`ODF3144`）、樣式名稱與 family 唯一性（`ODF3145`）與具名範圍名稱唯一性（`ODF3146`）；改善 W3C XML Schema regex `.`／`\s`／`\S`／`\w`／`\W` 轉譯、`float`/`double` 科學記號與 `INF`/`NaN` facet 比較，以及值空間 `enumeration` 比對。
+
 ## 0.0.1 - 2026-10-20
 
 - **PDF 匯出改為完全託管，移除 PDFsharp-MigraDoc 相依**：PDFsharp-MigraDoc 6.5.0 起改為 AGPL-3.0-only 並在執行時要求有效授權

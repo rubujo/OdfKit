@@ -109,3 +109,7 @@
 ## 2026-11-14 ISO 來源更正
 
 - `ISO_IEC_26300_2025`：以瀏覽器逐頁核對，`https://www.iso.org/standard/81404.html` 是 ISO 17463:2022（塗料），並非 ODF。ISO 的 ODF 1.3 版本為 ISO/IEC 26300-3 第 2 版（`standard/88137`），仍在出版程序，故降為 `Draft`／`NeedsActiveSource`，來源日期改為空值；正式發布後再確認並升級。
+
+## 2026-12-06 ISO 26300-3 複查
+
+- `ISO_IEC_26300_2025`：於 ISO 目錄複查 ISO/IEC 26300-3 第 2 版（`standard/88137`，ODF 1.3），仍未確認為已正式發布之 International Standard，依維護規則維持 `Draft`／`NeedsActiveSource`。

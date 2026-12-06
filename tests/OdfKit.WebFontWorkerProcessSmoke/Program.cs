@@ -347,7 +347,10 @@ internal static class Program
         {
             IServer server = application.Services.GetRequiredService<IServer>();
             string address = server.Features.Get<IServerAddressesFeature>()!.Addresses.Single();
-            using var client = new HttpClient { BaseAddress = new Uri(address) };
+            using var client = new HttpClient(new SocketsHttpHandler { UseProxy = false })
+            {
+                BaseAddress = new Uri(address)
+            };
             var request = new OdfWebFontGenerationRequest
             {
                 FontSourceId = "process-smoke",

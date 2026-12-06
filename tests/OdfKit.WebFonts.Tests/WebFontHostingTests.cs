@@ -42,7 +42,7 @@ public sealed class WebFontHostingTests
         await WriteManifestAsync(rootPath, fileName, fontBytes.Length, sha256);
 
         await using WebApplication application = await StartApplicationAsync(rootPath);
-        using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+        using HttpClient client = CreateLoopbackClient(application);
 
         using HttpResponseMessage manifestResponse = await client.GetAsync(
             "/_odf-fonts/manifest.json",
@@ -129,7 +129,7 @@ public sealed class WebFontHostingTests
                 options.AllowedOrigins.Add("https://app.example.com");
                 options.CrossOriginResourcePolicy = OdfWebFontCrossOriginPolicy.CrossOrigin;
             });
-        using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+        using HttpClient client = CreateLoopbackClient(application);
 
         using var allowedRequest = new HttpRequestMessage(
             HttpMethod.Get,
@@ -216,7 +216,7 @@ public sealed class WebFontHostingTests
         await WriteManifestAsync(rootPath, fileName, fontBytes.Length, sha256);
 
         await using WebApplication application = await StartApplicationAsync(rootPath);
-        using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+        using HttpClient client = CreateLoopbackClient(application);
         using HttpResponseMessage response = await client.GetAsync(
             "/_odf-fonts/webfonts.css",
             TestContext.Current.CancellationToken);
@@ -266,7 +266,7 @@ public sealed class WebFontHostingTests
         await using WebApplication application = await StartApplicationAsync(rootPath);
         OdfWebFontResourceProvider provider = application.Services
             .GetRequiredService<OdfWebFontResourceProvider>();
-        using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+        using HttpClient client = CreateLoopbackClient(application);
         using HttpResponseMessage response = await client.GetAsync(
             provider.StylesheetUrl,
             TestContext.Current.CancellationToken);
@@ -308,7 +308,7 @@ public sealed class WebFontHostingTests
         await WriteManifestAsync(rootPath, fileName, fontBytes.Length, sha256);
 
         await using WebApplication application = await StartApplicationAsync(rootPath);
-        using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+        using HttpClient client = CreateLoopbackClient(application);
         Task<HttpResponseMessage>[] requests = Enumerable.Range(0, 256)
             .Select(_ => client.GetAsync(
                 $"/_odf-fonts/{sha256}/{fileName}",
@@ -348,7 +348,7 @@ public sealed class WebFontHostingTests
                 rootPath,
                 engine,
                 permitLimit: 10);
-            using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+            using HttpClient client = CreateLoopbackClient(application);
             OdfWebFontGenerationRequest request = CreateGenerationRequest();
 
             using HttpResponseMessage unauthorized = await client.PostAsJsonAsync(
@@ -420,7 +420,7 @@ public sealed class WebFontHostingTests
                 engine,
                 permitLimit: 10,
                 seedInitialManifest: false);
-            using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+            using HttpClient client = CreateLoopbackClient(application);
 
             using HttpResponseMessage initialManifest = await client.GetAsync(
                 "/_odf-fonts/manifest.json",
@@ -480,7 +480,7 @@ public sealed class WebFontHostingTests
                 rootPath,
                 engine,
                 permitLimit: 1);
-            using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+            using HttpClient client = CreateLoopbackClient(application);
             client.DefaultRequestHeaders.Add("X-Test-Authorization", "allowed");
 
             using HttpResponseMessage first = await client.PostAsJsonAsync(
@@ -516,7 +516,7 @@ public sealed class WebFontHostingTests
                 engine,
                 permitLimit: 10,
                 queueCapacity: 1);
-            using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+            using HttpClient client = CreateLoopbackClient(application);
             client.DefaultRequestHeaders.Add("X-Test-Authorization", "allowed");
 
             Task<HttpResponseMessage> running = client.PostAsJsonAsync(
@@ -568,7 +568,7 @@ public sealed class WebFontHostingTests
                 rootPath,
                 engine,
                 permitLimit: 10);
-            using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+            using HttpClient client = CreateLoopbackClient(application);
             client.DefaultRequestHeaders.Add("X-Test-Authorization", "allowed");
             OdfWebFontGenerationRequest template = CreateGenerationRequest();
 
@@ -642,7 +642,7 @@ public sealed class WebFontHostingTests
                              permitLimit: 10,
                              seedInitialManifest: false))
             {
-                using var client = new HttpClient { BaseAddress = new Uri(GetAddress(first)) };
+                using HttpClient client = CreateLoopbackClient(first);
                 client.DefaultRequestHeaders.Add("X-Test-Authorization", "allowed");
                 using HttpResponseMessage generated = await client.PostAsJsonAsync(
                     "/_odf-fonts/generate",
@@ -661,7 +661,7 @@ public sealed class WebFontHostingTests
                 secondEngine,
                 permitLimit: 10,
                 seedInitialManifest: false);
-            using var secondClient = new HttpClient { BaseAddress = new Uri(GetAddress(second)) };
+            using HttpClient secondClient = CreateLoopbackClient(second);
             using HttpResponseMessage assetResponse = await secondClient.GetAsync(
                 $"/_odf-fonts/{generatedAsset.Sha256}/{generatedAsset.FileName}",
                 TestContext.Current.CancellationToken);
@@ -687,7 +687,7 @@ public sealed class WebFontHostingTests
                 rootPath,
                 engine,
                 permitLimit: 10);
-            using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+            using HttpClient client = CreateLoopbackClient(application);
             client.DefaultRequestHeaders.Add("X-Test-Authorization", "allowed");
 
             await AssertStatusAsync(client, "argument", HttpStatusCode.InternalServerError);
@@ -718,7 +718,7 @@ public sealed class WebFontHostingTests
                 engine,
                 permitLimit: 10,
                 maxRequestBodyBytes: 128);
-            using var client = new HttpClient { BaseAddress = new Uri(GetAddress(application)) };
+            using HttpClient client = CreateLoopbackClient(application);
             client.DefaultRequestHeaders.Add("X-Test-Authorization", "allowed");
             using var content = new StreamContent(new MemoryStream(new byte[1024]));
             content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
@@ -946,6 +946,12 @@ public sealed class WebFontHostingTests
         await application.StartAsync(TestContext.Current.CancellationToken);
         return application;
     }
+
+    private static HttpClient CreateLoopbackClient(WebApplication application)
+        => new(new SocketsHttpHandler { UseProxy = false })
+        {
+            BaseAddress = new Uri(GetAddress(application))
+        };
 
     private static string GetAddress(WebApplication application)
     {
