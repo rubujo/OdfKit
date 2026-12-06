@@ -8,6 +8,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml;
+using System.Xml.Linq;
 using OdfKit.Core;
 using OdfKit.DOM;
 using OdfKit.Export.PdfInternal;
@@ -509,6 +511,15 @@ public static class OdfPdfExporter
     {
         if (node.LocalName == "frame")
         {
+            if (TryBuildChartInline(node, NormalStyle(), context) is ChartInline chartInline)
+            {
+                ParagraphBlock para = sink.AddParagraph(NormalStyle());
+                para.SpaceBefore = 4;
+                para.SpaceAfter = 4;
+                para.Inlines.Add(chartInline);
+                return;
+            }
+
             OdfNode? image = node.Children.FirstOrDefault(
                 child => child.NamespaceUri == OdfNamespaces.Draw && child.LocalName == "image");
             if (image is not null)
@@ -1181,6 +1192,12 @@ public static class OdfPdfExporter
         {
             if (child.LocalName == "frame")
             {
+                if (TryBuildChartInline(child, style, context) is ChartInline chartInline)
+                {
+                    paragraph.Inlines.Add(chartInline);
+                    return;
+                }
+
                 OdfNode? image = child.Children.FirstOrDefault(
                     c => c.NamespaceUri == OdfNamespaces.Draw && c.LocalName == "image");
                 if (image is not null)
@@ -1674,6 +1691,329 @@ public static class OdfPdfExporter
         }
 
         return TryParseLengthNumber(text, out double value) && value > 0 ? value : null;
+    }
+
+    // ---------- 嵌入式圖表（chart:chart） ----------
+
+    private static ChartInline? TryBuildChartInline(OdfNode frame, RunStyle style, ExportContext context)
+    {
+        OdfNode? objNode = frame.Children.FirstOrDefault(
+            c => c.NodeType == OdfNodeType.Element && c.NamespaceUri == OdfNamespaces.Draw && c.LocalName == "object");
+        if (objNode is null)
+        {
+            return null;
+        }
+
+        XElement? chartElement = FindInlineChartElement(objNode);
+        if (chartElement is null)
+        {
+            string? href = objNode.GetAttribute("href", OdfNamespaces.XLink);
+            string? entryPath = ResolveSafeSubDocumentContentPath(href);
+            if (entryPath is null || !context.Document.Package.HasEntry(entryPath))
+            {
+                return null;
+            }
+
+            try
+            {
+                using Stream stream = context.Document.Package.GetEntryStream(entryPath);
+                var settings = new XmlReaderSettings
+                {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    XmlResolver = null,
+                    MaxCharactersInDocument = 10_000_000,
+                    MaxCharactersFromEntities = 1024,
+                };
+                using XmlReader reader = XmlReader.Create(stream, settings);
+                XDocument subDoc = XDocument.Load(reader, LoadOptions.None);
+                chartElement = subDoc.Descendants(XName.Get("chart", OdfNamespaces.Chart)).FirstOrDefault();
+            }
+            catch (Exception ex) when (ex is IOException or KeyNotFoundException or InvalidOperationException or XmlException or ArgumentException)
+            {
+                return null;
+            }
+        }
+
+        if (chartElement is null)
+        {
+            return null;
+        }
+
+        string? chartClass = (string?)chartElement.Attribute(XName.Get("class", OdfNamespaces.Chart));
+        PdfChartKind kind = chartClass switch
+        {
+            "chart:line" or "line" => PdfChartKind.Line,
+            "chart:area" or "area" => PdfChartKind.Area,
+            "chart:circle" or "circle" or "chart:pie" or "pie" => PdfChartKind.Pie,
+            "chart:ring" or "ring" => PdfChartKind.Ring,
+            _ => PdfChartKind.Bar,
+        };
+
+        XElement? titleEl = chartElement.Element(XName.Get("title", OdfNamespaces.Chart));
+        string? title = titleEl is null
+            ? null
+            : string.Join(" ", titleEl.Descendants(XName.Get("p", OdfNamespaces.Text))
+                .Select(p => p.Value.Trim())
+                .Where(text => text.Length > 0));
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            title = null;
+        }
+
+        var categories = new List<string>();
+        var seriesList = new List<(string Name, double[] Values)>();
+        XElement? table = chartElement.Descendants(XName.Get("table", OdfNamespaces.Table)).FirstOrDefault();
+        if (table is not null)
+        {
+            ParseChartTableData(table, categories, seriesList);
+        }
+
+        double width = Math.Min(context.ContentWidth, Math.Max(120.0, ParsePositiveLengthToPoints(frame.GetAttribute("width", OdfNamespaces.Svg)) ?? 320.0));
+        double height = Math.Min(context.ContentHeight, Math.Max(90.0, ParsePositiveLengthToPoints(frame.GetAttribute("height", OdfNamespaces.Svg)) ?? 180.0));
+        return new ChartInline(kind, width, height, title, categories, seriesList, style.WithFont(context.DefaultFont));
+    }
+
+    private static XElement? FindInlineChartElement(OdfNode objectNode)
+    {
+        OdfNode? chartNode = FindFirstElement(objectNode, OdfNamespaces.Chart, "chart", 0);
+        return chartNode is null ? null : ConvertOdfNodeToXElement(chartNode, 0);
+    }
+
+    private static OdfNode? FindFirstElement(OdfNode node, string namespaceUri, string localName, int depth)
+    {
+        if (depth > 32)
+        {
+            return null;
+        }
+
+        foreach (OdfNode child in node.Children)
+        {
+            if (child.NodeType != OdfNodeType.Element)
+            {
+                continue;
+            }
+
+            if (child.NamespaceUri == namespaceUri && child.LocalName == localName)
+            {
+                return child;
+            }
+
+            OdfNode? found = FindFirstElement(child, namespaceUri, localName, depth + 1);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    private static XElement ConvertOdfNodeToXElement(OdfNode node, int depth)
+    {
+        XName name = string.IsNullOrEmpty(node.NamespaceUri)
+            ? XName.Get(node.LocalName)
+            : XName.Get(node.LocalName, node.NamespaceUri);
+        var element = new XElement(name);
+        foreach (KeyValuePair<OdfAttributeName, string> attr in node.Attributes)
+        {
+            XName attrName = string.IsNullOrEmpty(attr.Key.NamespaceUri)
+                ? XName.Get(attr.Key.LocalName)
+                : XName.Get(attr.Key.LocalName, attr.Key.NamespaceUri);
+            element.SetAttributeValue(attrName, attr.Value);
+        }
+
+        if (depth < 64)
+        {
+            foreach (OdfNode child in node.Children)
+            {
+                if (child.NodeType == OdfNodeType.Element)
+                {
+                    element.Add(ConvertOdfNodeToXElement(child, depth + 1));
+                }
+                else if (child.NodeType == OdfNodeType.Text && !string.IsNullOrEmpty(child.TextContent))
+                {
+                    element.Add(child.TextContent);
+                }
+            }
+        }
+
+        return element;
+    }
+
+    private static string? ResolveSafeSubDocumentContentPath(string? href)
+    {
+        if (string.IsNullOrWhiteSpace(href))
+        {
+            return null;
+        }
+
+        string normalized = href!.Trim().Replace('\\', '/');
+        while (normalized.StartsWith("./", StringComparison.Ordinal))
+        {
+            normalized = normalized.Substring(2);
+        }
+
+        normalized = normalized.Trim('/');
+#if NETSTANDARD2_0
+        if (normalized.Length == 0 || normalized.IndexOf(':') >= 0)
+#else
+        if (normalized.Length == 0 || normalized.Contains(':'))
+#endif
+        {
+            return null;
+        }
+
+        foreach (string seg in normalized.Split('/'))
+        {
+            if (seg.Length == 0 || seg is "." or "..")
+            {
+                return null;
+            }
+        }
+
+        return normalized + "/content.xml";
+    }
+
+    private static void ParseChartTableData(
+        XElement table,
+        List<string> categories,
+        List<(string Name, double[] Values)> seriesList)
+    {
+        XName headerRowsName = XName.Get("table-header-rows", OdfNamespaces.Table);
+        XName rowsGroupName = XName.Get("table-rows", OdfNamespaces.Table);
+        XName rowName = XName.Get("table-row", OdfNamespaces.Table);
+
+        var headerRows = new List<List<(bool IsNumeric, double Number, string Text)>>();
+        var bodyRows = new List<List<(bool IsNumeric, double Number, string Text)>>();
+
+        foreach (XElement child in table.Elements())
+        {
+            if (child.Name == headerRowsName)
+            {
+                foreach (XElement r in child.Elements(rowName))
+                {
+                    if (headerRows.Count < 4)
+                    {
+                        headerRows.Add(ReadChartTableRow(r));
+                    }
+                }
+            }
+            else if (child.Name == rowsGroupName)
+            {
+                foreach (XElement r in child.Elements(rowName))
+                {
+                    if (bodyRows.Count < 100)
+                    {
+                        bodyRows.Add(ReadChartTableRow(r));
+                    }
+                }
+            }
+            else if (child.Name == rowName && bodyRows.Count < 100)
+            {
+                bodyRows.Add(ReadChartTableRow(child));
+            }
+        }
+
+        if (headerRows.Count == 0 && bodyRows.Count >= 2 && bodyRows[0].Count >= 2 &&
+            bodyRows[0].Skip(1).Any(cell => !cell.IsNumeric && !string.IsNullOrEmpty(cell.Text)))
+        {
+            headerRows.Add(bodyRows[0]);
+            bodyRows.RemoveAt(0);
+        }
+
+        int maxCols = bodyRows.Count == 0 ? 0 : bodyRows.Max(r => r.Count);
+        if (maxCols == 0)
+        {
+            return;
+        }
+
+        int valueStartCol = maxCols >= 2 ? 1 : 0;
+        int seriesCount = Math.Min(16, maxCols - valueStartCol);
+        List<(bool IsNumeric, double Number, string Text)>? header = headerRows.Count > 0 ? headerRows[headerRows.Count - 1] : null;
+        string[] seriesNames = new string[seriesCount];
+        double[][] seriesValues = new double[seriesCount][];
+        for (int s = 0; s < seriesCount; s++)
+        {
+            int col = valueStartCol + s;
+            string? headerText = header is not null && col < header.Count ? header[col].Text : null;
+            seriesNames[s] = string.IsNullOrWhiteSpace(headerText)
+                ? "Series " + (s + 1).ToString(CultureInfo.InvariantCulture)
+                : headerText!;
+            seriesValues[s] = new double[bodyRows.Count];
+        }
+
+        for (int r = 0; r < bodyRows.Count; r++)
+        {
+            List<(bool IsNumeric, double Number, string Text)> row = bodyRows[r];
+            string category = valueStartCol == 1 && row.Count > 0 && !string.IsNullOrWhiteSpace(row[0].Text)
+                ? row[0].Text
+                : (r + 1).ToString(CultureInfo.InvariantCulture);
+            categories.Add(category);
+
+            for (int s = 0; s < seriesCount; s++)
+            {
+                int col = valueStartCol + s;
+                seriesValues[s][r] = col < row.Count && row[col].IsNumeric ? row[col].Number : 0.0;
+            }
+        }
+
+        for (int s = 0; s < seriesCount; s++)
+        {
+            seriesList.Add((seriesNames[s], seriesValues[s]));
+        }
+    }
+
+    private static List<(bool IsNumeric, double Number, string Text)> ReadChartTableRow(XElement row)
+    {
+        var cells = new List<(bool, double, string)>();
+        XName cellName = XName.Get("table-cell", OdfNamespaces.Table);
+        XName coveredName = XName.Get("covered-table-cell", OdfNamespaces.Table);
+        XName repeatName = XName.Get("number-columns-repeated", OdfNamespaces.Table);
+        XName valueTypeName = XName.Get("value-type", OdfNamespaces.Office);
+        XName valueAttrName = XName.Get("value", OdfNamespaces.Office);
+
+        foreach (XElement cell in row.Elements())
+        {
+            if (cell.Name != cellName && cell.Name != coveredName)
+            {
+                continue;
+            }
+
+            int repeat = int.TryParse((string?)cell.Attribute(repeatName), NumberStyles.Integer, CultureInfo.InvariantCulture, out int r) && r > 0
+                ? Math.Min(r, 32)
+                : 1;
+            string? valueType = (string?)cell.Attribute(valueTypeName);
+            string text = cell.Value.Trim();
+            bool isNumeric = false;
+            double number = 0.0;
+
+            if (valueType is "float" or "currency" or "percentage")
+            {
+                string? rawVal = (string?)cell.Attribute(valueAttrName);
+                if (double.TryParse(rawVal ?? text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
+                {
+                    isNumeric = true;
+                    number = parsed;
+                    if (text.Length == 0)
+                    {
+                        text = parsed.ToString("0.##", CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            else if (string.IsNullOrEmpty(valueType) &&
+                double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedText))
+            {
+                isNumeric = true;
+                number = parsedText;
+            }
+
+            for (int i = 0; i < repeat && cells.Count < 32; i++)
+            {
+                cells.Add((isNumeric, number, text));
+            }
+        }
+
+        return cells;
     }
 
     private static void AddSegmentedText(ParagraphBlock paragraph, string text, RunStyle style, ExportContext context)

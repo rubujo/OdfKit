@@ -3,6 +3,7 @@ using System.Text;
 using OdfKit.Core;
 using OdfKit.Export;
 using OdfKit.Export.PdfInternal;
+using OdfKit.Spreadsheet;
 using OdfKit.Styles;
 using OdfKit.Text;
 using Xunit;
@@ -535,6 +536,87 @@ public sealed class PdfManagedExporterTests
         Assert.Contains("OvalLabel", extracted, StringComparison.Ordinal);
         Assert.Contains("DiamondLabel", extracted, StringComparison.Ordinal);
         Assert.Contains("TextBoxParagraph", extracted, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EmbeddedChartsRenderVectorGraphicsAndTextToPdf()
+    {
+        string xml = $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <office:document {Namespaces} xmlns:chart="urn:oasis:names:tc:opendocument:xmlns:chart:1.0" office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+              <office:body><office:text>
+                <draw:frame svg:width="10cm" svg:height="5cm">
+                  <draw:object>
+                    <chart:chart chart:class="chart:bar">
+                      <chart:title><text:p>SalesChart</text:p></chart:title>
+                      <table:table>
+                        <table:table-row><table:table-cell><text:p>Quarter</text:p></table:table-cell><table:table-cell><text:p>Units</text:p></table:table-cell></table:table-row>
+                        <table:table-row><table:table-cell><text:p>Q1</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="50"/></table:table-row>
+                        <table:table-row><table:table-cell><text:p>Q2</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="80"/></table:table-row>
+                      </table:table>
+                    </chart:chart>
+                  </draw:object>
+                </draw:frame>
+                <draw:frame svg:width="10cm" svg:height="5cm">
+                  <draw:object>
+                    <chart:chart chart:class="chart:line">
+                      <chart:title><text:p>LineChart</text:p></chart:title>
+                      <table:table>
+                        <table:table-row><table:table-cell><text:p>X</text:p></table:table-cell><table:table-cell><text:p>Rate</text:p></table:table-cell></table:table-row>
+                        <table:table-row><table:table-cell><text:p>P1</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="10"/></table:table-row>
+                        <table:table-row><table:table-cell><text:p>P2</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="25"/></table:table-row>
+                      </table:table>
+                    </chart:chart>
+                  </draw:object>
+                </draw:frame>
+                <draw:frame svg:width="9cm" svg:height="5cm">
+                  <draw:object>
+                    <chart:chart chart:class="chart:circle">
+                      <chart:title><text:p>PieChart</text:p></chart:title>
+                      <table:table>
+                        <table:table-row><table:table-cell><text:p>Alpha</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="70"/></table:table-row>
+                        <table:table-row><table:table-cell><text:p>Beta</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="30"/></table:table-row>
+                      </table:table>
+                    </chart:chart>
+                  </draw:object>
+                </draw:frame>
+              </office:text></office:body>
+            </office:document>
+            """;
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        using var inlineDoc = (TextDocument)OdfDocument.Load(stream, "charts.fodt");
+
+        (PdfFile inlineFile, _) = Export(inlineDoc);
+        IReadOnlyList<PdfDict> pages = PdfTestSupport.Pages(inlineFile);
+        Assert.NotEmpty(pages);
+        string operators = string.Concat(pages.Select(page => Encoding.ASCII.GetString(inlineFile.DecodeStream((PdfStream)inlineFile.Resolve(page["Contents"])!)!)));
+        Assert.Contains(" re B", operators, StringComparison.Ordinal);
+        Assert.Contains(" l S", operators, StringComparison.Ordinal);
+        Assert.Contains(" h B", operators, StringComparison.Ordinal);
+
+        string extracted = Compact(AllText(inlineFile));
+        Assert.Contains("SalesChart", extracted, StringComparison.Ordinal);
+        Assert.Contains("Units", extracted, StringComparison.Ordinal);
+        Assert.Contains("LineChart", extracted, StringComparison.Ordinal);
+        Assert.Contains("PieChart", extracted, StringComparison.Ordinal);
+        Assert.Contains("Alpha", extracted, StringComparison.Ordinal);
+
+        using var pkgDoc = TextDocument.Create();
+        var para = pkgDoc.AddParagraph("ChartSection");
+        pkgDoc.AddChart(
+            para,
+            new OdfChartDefinition
+            {
+                ChartType = OdfChartType.Bar,
+                Title = "PackagedPdfChart",
+                DataRange = new OdfCellRange(0, 0, 2, 1),
+                HasLegend = true,
+            },
+            OdfLength.Parse("10cm"),
+            OdfLength.Parse("5cm"));
+
+        (PdfFile pkgFile, _) = Export(pkgDoc);
+        Assert.Contains("PackagedPdfChart", Compact(AllText(pkgFile)), StringComparison.Ordinal);
     }
 
     private static string? FindLatinFontPath()

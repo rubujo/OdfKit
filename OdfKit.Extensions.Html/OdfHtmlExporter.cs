@@ -2,10 +2,13 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml;
+using System.Xml.Linq;
 using OdfKit.Core;
 using OdfKit.DOM;
 using OdfKit.Text;
@@ -60,7 +63,9 @@ public static class OdfHtmlExporter
         "span.odf-annotation{background:#fff3bf;border-bottom:1px dotted #d97706;padding:0 0.25em;font-size:0.9em;}" +
         ".odf-textbox{border:1px solid #cbd5e1;padding:0.5em 0.8em;margin:0.6em 0;}" +
         ".odf-shape-block{margin:0.6em 0;}" +
-        "svg.odf-shape{vertical-align:middle;max-width:100%;}";
+        "svg.odf-shape{vertical-align:middle;max-width:100%;}" +
+        "figure.odf-chart{margin:0.8em 0;}" +
+        "svg.odf-chart-svg{display:block;max-width:100%;height:auto;border:1px solid #e2e8f0;background:#ffffff;}";
 
     /// <summary>
     /// Exports the specified text document as HTML.
@@ -471,7 +476,11 @@ public static class OdfHtmlExporter
                 {
                     if (child.LocalName == "frame")
                     {
-                        if (!AppendImage(document, child, sb))
+                        if (TryAppendChart(document, child, sb, wrapFigure: true))
+                        {
+                            wroteContent = true;
+                        }
+                        else if (!AppendImage(document, child, sb))
                         {
                             wroteContent |= AppendInlineTextBox(document, child, sb, inAnnotation);
                         }
@@ -819,6 +828,11 @@ public static class OdfHtmlExporter
     {
         if (node.LocalName == "frame")
         {
+            if (TryAppendChart(document, node, sb, wrapFigure: true))
+            {
+                return;
+            }
+
             var imageBuilder = new StringBuilder();
             if (AppendImage(document, node, imageBuilder))
             {
@@ -1359,6 +1373,644 @@ public static class OdfHtmlExporter
 
     private static string FormatSvgNumber(double value) =>
         value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    // ---------- 嵌入式圖表（chart:chart） ----------
+
+    private static readonly string[] s_chartPalette =
+    [
+        "#2563eb",
+        "#16a34a",
+        "#ea580c",
+        "#9333ea",
+        "#0891b2",
+        "#dc2626",
+    ];
+
+    private sealed class ChartSnapshot(
+        string kind,
+        string? title,
+        IReadOnlyList<string> categories,
+        IReadOnlyList<(string Name, double[] Values)> series)
+    {
+        internal string Kind { get; } = kind;
+
+        internal string? Title { get; } = title;
+
+        internal IReadOnlyList<string> Categories { get; } = categories;
+
+        internal IReadOnlyList<(string Name, double[] Values)> Series { get; } = series;
+    }
+
+    private static bool TryAppendChart(TextDocument document, OdfNode frame, StringBuilder sb, bool wrapFigure)
+    {
+        ChartSnapshot? snapshot = TryReadChartSnapshot(document, frame);
+        if (snapshot is null)
+        {
+            return false;
+        }
+
+        double width = ClampDouble(ParsePositiveLengthToPoints(frame.GetAttribute("width", OdfNamespaces.Svg)) ?? 320.0, 120.0, 640.0);
+        double height = ClampDouble(ParsePositiveLengthToPoints(frame.GetAttribute("height", OdfNamespaces.Svg)) ?? 200.0, 90.0, 480.0);
+        string wStr = FormatSvgNumber(width);
+        string hStr = FormatSvgNumber(height);
+
+        if (wrapFigure)
+        {
+            sb.Append("<figure class=\"odf-chart\">");
+        }
+
+        sb.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"odf-chart-svg\" role=\"img\" width=\"")
+            .Append(wStr).Append("pt\" height=\"").Append(hStr)
+            .Append("pt\" viewBox=\"0 0 ").Append(wStr).Append(' ').Append(hStr).Append("\">");
+
+        double topPad = 12.0;
+        if (!string.IsNullOrEmpty(snapshot.Title))
+        {
+            sb.Append("<text class=\"odf-chart-title\" x=\"").Append(FormatSvgNumber(width / 2.0))
+                .Append("\" y=\"18\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"bold\" fill=\"#0f172a\">")
+                .Append(WebUtility.HtmlEncode(snapshot.Title))
+                .Append("</text>");
+            topPad = 28.0;
+        }
+
+        if (snapshot.Kind is "pie" or "ring")
+        {
+            RenderPieOrRingSvg(snapshot, width, height, topPad, sb);
+        }
+        else
+        {
+            RenderCartesianSvg(snapshot, width, height, topPad, sb);
+        }
+
+        sb.Append("</svg>");
+        if (wrapFigure)
+        {
+            sb.Append("</figure>");
+        }
+
+        return true;
+    }
+
+    private static void RenderCartesianSvg(ChartSnapshot snapshot, double width, double height, double topPad, StringBuilder sb)
+    {
+        double plotLeft = 36.0;
+        double plotRight = width - 16.0;
+        double plotTop = topPad + 6.0;
+        double legendSpace = snapshot.Series.Count > 0 ? 22.0 : 0.0;
+        double plotBottom = height - 22.0 - legendSpace;
+        double plotWidth = Math.Max(20.0, plotRight - plotLeft);
+        double plotHeight = Math.Max(20.0, plotBottom - plotTop);
+
+        double minVal = 0.0;
+        double maxVal = 0.0;
+        bool hasAny = false;
+        foreach ((_, double[] values) in snapshot.Series)
+        {
+            foreach (double v in values)
+            {
+                if (!hasAny)
+                {
+                    minVal = Math.Min(0.0, v);
+                    maxVal = Math.Max(0.0, v);
+                    hasAny = true;
+                }
+                else
+                {
+                    minVal = Math.Min(minVal, v);
+                    maxVal = Math.Max(maxVal, v);
+                }
+            }
+        }
+
+        if (!hasAny || maxVal - minVal < 1e-9)
+        {
+            maxVal = minVal + 1.0;
+        }
+
+        double MapY(double v) => plotBottom - ((v - minVal) / (maxVal - minVal) * plotHeight);
+        double zeroY = MapY(0.0);
+
+        sb.Append("<line x1=\"").Append(FormatSvgNumber(plotLeft)).Append("\" y1=\"").Append(FormatSvgNumber(plotTop))
+            .Append("\" x2=\"").Append(FormatSvgNumber(plotLeft)).Append("\" y2=\"").Append(FormatSvgNumber(plotBottom))
+            .Append("\" stroke=\"#64748b\" stroke-width=\"1\"/>");
+        sb.Append("<line x1=\"").Append(FormatSvgNumber(plotLeft)).Append("\" y1=\"").Append(FormatSvgNumber(zeroY))
+            .Append("\" x2=\"").Append(FormatSvgNumber(plotRight)).Append("\" y2=\"").Append(FormatSvgNumber(zeroY))
+            .Append("\" stroke=\"#64748b\" stroke-width=\"1\"/>");
+
+        sb.Append("<text x=\"").Append(FormatSvgNumber(plotLeft - 4.0)).Append("\" y=\"").Append(FormatSvgNumber(plotTop + 4.0))
+            .Append("\" text-anchor=\"end\" font-size=\"8\" fill=\"#475569\">")
+            .Append(FormatSvgNumber(maxVal)).Append("</text>");
+        sb.Append("<text x=\"").Append(FormatSvgNumber(plotLeft - 4.0)).Append("\" y=\"").Append(FormatSvgNumber(zeroY + 3.0))
+            .Append("\" text-anchor=\"end\" font-size=\"8\" fill=\"#475569\">0</text>");
+
+        int catCount = snapshot.Categories.Count;
+        int seriesCount = snapshot.Series.Count;
+        if (catCount > 0 && seriesCount > 0)
+        {
+            double groupWidth = plotWidth / catCount;
+            if (snapshot.Kind is "line" or "area")
+            {
+                for (int s = 0; s < seriesCount; s++)
+                {
+                    string color = s_chartPalette[s % s_chartPalette.Length];
+                    double[] values = snapshot.Series[s].Values;
+                    var points = new StringBuilder();
+                    double firstX = 0;
+                    double lastX = 0;
+                    for (int c = 0; c < catCount && c < values.Length; c++)
+                    {
+                        double x = plotLeft + ((c + 0.5) * groupWidth);
+                        double y = MapY(values[c]);
+                        if (c == 0)
+                        {
+                            firstX = x;
+                        }
+
+                        lastX = x;
+                        if (points.Length > 0)
+                        {
+                            points.Append(' ');
+                        }
+
+                        points.Append(FormatSvgNumber(x)).Append(',').Append(FormatSvgNumber(y));
+                    }
+
+                    if (snapshot.Kind == "area" && points.Length > 0)
+                    {
+                        sb.Append("<polygon fill=\"").Append(color).Append("\" fill-opacity=\"0.22\" points=\"")
+                            .Append(FormatSvgNumber(firstX)).Append(',').Append(FormatSvgNumber(zeroY)).Append(' ')
+                            .Append(points).Append(' ')
+                            .Append(FormatSvgNumber(lastX)).Append(',').Append(FormatSvgNumber(zeroY)).Append("\"/>");
+                    }
+
+                    sb.Append("<polyline fill=\"none\" stroke=\"").Append(color).Append("\" stroke-width=\"2\" points=\"")
+                        .Append(points).Append("\"/>");
+
+                    for (int c = 0; c < catCount && c < values.Length; c++)
+                    {
+                        double x = plotLeft + ((c + 0.5) * groupWidth);
+                        double y = MapY(values[c]);
+                        sb.Append("<circle cx=\"").Append(FormatSvgNumber(x)).Append("\" cy=\"").Append(FormatSvgNumber(y))
+                            .Append("\" r=\"2.5\" fill=\"").Append(color).Append("\"/>");
+                    }
+                }
+            }
+            else
+            {
+                double innerWidth = groupWidth * 0.72;
+                double barWidth = Math.Max(2.0, innerWidth / seriesCount);
+                for (int c = 0; c < catCount; c++)
+                {
+                    double groupStart = plotLeft + (c * groupWidth) + ((groupWidth - innerWidth) / 2.0);
+                    for (int s = 0; s < seriesCount; s++)
+                    {
+                        double[] values = snapshot.Series[s].Values;
+                        if (c >= values.Length)
+                        {
+                            continue;
+                        }
+
+                        double yVal = MapY(values[c]);
+                        double rectY = Math.Min(yVal, zeroY);
+                        double rectH = Math.Max(1.0, Math.Abs(zeroY - yVal));
+                        double rectX = groupStart + (s * barWidth);
+                        string color = s_chartPalette[s % s_chartPalette.Length];
+                        sb.Append("<rect x=\"").Append(FormatSvgNumber(rectX))
+                            .Append("\" y=\"").Append(FormatSvgNumber(rectY))
+                            .Append("\" width=\"").Append(FormatSvgNumber(Math.Max(1.5, barWidth - 1.0)))
+                            .Append("\" height=\"").Append(FormatSvgNumber(rectH))
+                            .Append("\" fill=\"").Append(color).Append("\"/>");
+                    }
+                }
+            }
+
+            for (int c = 0; c < catCount; c++)
+            {
+                double x = plotLeft + ((c + 0.5) * groupWidth);
+                sb.Append("<text x=\"").Append(FormatSvgNumber(x)).Append("\" y=\"").Append(FormatSvgNumber(plotBottom + 11.0))
+                    .Append("\" text-anchor=\"middle\" font-size=\"8\" fill=\"#334155\">")
+                    .Append(WebUtility.HtmlEncode(snapshot.Categories[c]))
+                    .Append("</text>");
+            }
+        }
+
+        if (seriesCount > 0)
+        {
+            double lx = plotLeft;
+            double ly = height - 8.0;
+            for (int s = 0; s < seriesCount && lx < width - 20.0; s++)
+            {
+                string color = s_chartPalette[s % s_chartPalette.Length];
+                string label = snapshot.Series[s].Name;
+                sb.Append("<rect x=\"").Append(FormatSvgNumber(lx)).Append("\" y=\"").Append(FormatSvgNumber(ly - 7.0))
+                    .Append("\" width=\"8\" height=\"8\" fill=\"").Append(color).Append("\"/>");
+                sb.Append("<text x=\"").Append(FormatSvgNumber(lx + 11.0)).Append("\" y=\"").Append(FormatSvgNumber(ly))
+                    .Append("\" font-size=\"8\" fill=\"#334155\">")
+                    .Append(WebUtility.HtmlEncode(label)).Append("</text>");
+                lx += 20.0 + (label.Length * 5.2);
+            }
+        }
+    }
+
+    private static void RenderPieOrRingSvg(ChartSnapshot snapshot, double width, double height, double topPad, StringBuilder sb)
+    {
+        if (snapshot.Series.Count == 0)
+        {
+            return;
+        }
+
+        double[] values = snapshot.Series[0].Values;
+        double total = 0.0;
+        for (int i = 0; i < values.Length; i++)
+        {
+            total += Math.Max(0.0, values[i]);
+        }
+
+        double availH = Math.Max(30.0, height - topPad - 12.0);
+        double radius = Math.Min(width * 0.28, availH * 0.44);
+        double cx = Math.Max(radius + 14.0, width * 0.35);
+        double cy = topPad + (availH / 2.0);
+
+        if (total > 0)
+        {
+            double angle = -Math.PI / 2.0;
+            for (int i = 0; i < values.Length; i++)
+            {
+                double val = Math.Max(0.0, values[i]);
+                if (val <= 0)
+                {
+                    continue;
+                }
+
+                double sweep = (val / total) * (2.0 * Math.PI);
+                string color = s_chartPalette[i % s_chartPalette.Length];
+                if (sweep >= (2.0 * Math.PI) - 1e-4)
+                {
+                    sb.Append("<circle cx=\"").Append(FormatSvgNumber(cx)).Append("\" cy=\"").Append(FormatSvgNumber(cy))
+                        .Append("\" r=\"").Append(FormatSvgNumber(radius)).Append("\" fill=\"").Append(color)
+                        .Append("\" stroke=\"#ffffff\" stroke-width=\"1\"/>");
+                }
+                else
+                {
+                    double x1 = cx + (radius * Math.Cos(angle));
+                    double y1 = cy + (radius * Math.Sin(angle));
+                    double end = angle + sweep;
+                    double x2 = cx + (radius * Math.Cos(end));
+                    double y2 = cy + (radius * Math.Sin(end));
+                    int largeArc = sweep > Math.PI ? 1 : 0;
+                    sb.Append("<path d=\"M ").Append(FormatSvgNumber(cx)).Append(' ').Append(FormatSvgNumber(cy))
+                        .Append(" L ").Append(FormatSvgNumber(x1)).Append(' ').Append(FormatSvgNumber(y1))
+                        .Append(" A ").Append(FormatSvgNumber(radius)).Append(' ').Append(FormatSvgNumber(radius))
+                        .Append(" 0 ").Append(largeArc).Append(" 1 ")
+                        .Append(FormatSvgNumber(x2)).Append(' ').Append(FormatSvgNumber(y2))
+                        .Append(" Z\" fill=\"").Append(color).Append("\" stroke=\"#ffffff\" stroke-width=\"1\"/>");
+                }
+
+                angle += sweep;
+            }
+
+            if (snapshot.Kind == "ring")
+            {
+                sb.Append("<circle cx=\"").Append(FormatSvgNumber(cx)).Append("\" cy=\"").Append(FormatSvgNumber(cy))
+                    .Append("\" r=\"").Append(FormatSvgNumber(radius * 0.48)).Append("\" fill=\"#ffffff\"/>");
+            }
+        }
+
+        double lx = cx + radius + 18.0;
+        double ly = topPad + 16.0;
+        for (int i = 0; i < snapshot.Categories.Count && ly < height - 6.0; i++)
+        {
+            string color = s_chartPalette[i % s_chartPalette.Length];
+            sb.Append("<rect x=\"").Append(FormatSvgNumber(lx)).Append("\" y=\"").Append(FormatSvgNumber(ly - 7.0))
+                .Append("\" width=\"8\" height=\"8\" fill=\"").Append(color).Append("\"/>");
+            sb.Append("<text x=\"").Append(FormatSvgNumber(lx + 12.0)).Append("\" y=\"").Append(FormatSvgNumber(ly))
+                .Append("\" font-size=\"8\" fill=\"#334155\">")
+                .Append(WebUtility.HtmlEncode(snapshot.Categories[i])).Append("</text>");
+            ly += 13.0;
+        }
+    }
+
+    private static ChartSnapshot? TryReadChartSnapshot(TextDocument document, OdfNode frame)
+    {
+        OdfNode? objNode = FindDrawChild(frame, "object");
+        if (objNode is null)
+        {
+            return null;
+        }
+
+        XElement? chartElement = FindInlineChartElement(objNode);
+        if (chartElement is null)
+        {
+            string? href = objNode.GetAttribute("href", OdfNamespaces.XLink);
+            string? entryPath = ResolveSafeSubDocumentContentPath(href);
+            if (entryPath is null || !document.Package.HasEntry(entryPath))
+            {
+                return null;
+            }
+
+            try
+            {
+                using Stream stream = document.Package.GetEntryStream(entryPath);
+                var settings = new XmlReaderSettings
+                {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    XmlResolver = null,
+                    MaxCharactersInDocument = 10_000_000,
+                    MaxCharactersFromEntities = 1024,
+                };
+                using XmlReader reader = XmlReader.Create(stream, settings);
+                XDocument subDoc = XDocument.Load(reader, LoadOptions.None);
+                chartElement = subDoc.Descendants(XName.Get("chart", OdfNamespaces.Chart)).FirstOrDefault();
+            }
+            catch (Exception ex) when (ex is IOException or KeyNotFoundException or InvalidOperationException or XmlException or ArgumentException)
+            {
+                return null;
+            }
+        }
+
+        return chartElement is null ? null : ParseChartSnapshot(chartElement);
+    }
+
+    private static XElement? FindInlineChartElement(OdfNode objectNode)
+    {
+        OdfNode? chartNode = FindFirstElement(objectNode, OdfNamespaces.Chart, "chart", 0);
+        return chartNode is null ? null : ConvertOdfNodeToXElement(chartNode, 0);
+    }
+
+    private static OdfNode? FindFirstElement(OdfNode node, string namespaceUri, string localName, int depth)
+    {
+        if (depth > 32)
+        {
+            return null;
+        }
+
+        foreach (OdfNode child in node.Children)
+        {
+            if (child.NodeType != OdfNodeType.Element)
+            {
+                continue;
+            }
+
+            if (child.NamespaceUri == namespaceUri && child.LocalName == localName)
+            {
+                return child;
+            }
+
+            OdfNode? found = FindFirstElement(child, namespaceUri, localName, depth + 1);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    private static XElement ConvertOdfNodeToXElement(OdfNode node, int depth)
+    {
+        XName name = string.IsNullOrEmpty(node.NamespaceUri)
+            ? XName.Get(node.LocalName)
+            : XName.Get(node.LocalName, node.NamespaceUri);
+        var element = new XElement(name);
+        foreach (KeyValuePair<OdfAttributeName, string> attr in node.Attributes)
+        {
+            XName attrName = string.IsNullOrEmpty(attr.Key.NamespaceUri)
+                ? XName.Get(attr.Key.LocalName)
+                : XName.Get(attr.Key.LocalName, attr.Key.NamespaceUri);
+            element.SetAttributeValue(attrName, attr.Value);
+        }
+
+        if (depth < 64)
+        {
+            foreach (OdfNode child in node.Children)
+            {
+                if (child.NodeType == OdfNodeType.Element)
+                {
+                    element.Add(ConvertOdfNodeToXElement(child, depth + 1));
+                }
+                else if (child.NodeType == OdfNodeType.Text && !string.IsNullOrEmpty(child.TextContent))
+                {
+                    element.Add(child.TextContent);
+                }
+            }
+        }
+
+        return element;
+    }
+
+    private static string? ResolveSafeSubDocumentContentPath(string? href)
+    {
+        if (string.IsNullOrWhiteSpace(href))
+        {
+            return null;
+        }
+
+        string normalized = href!.Trim().Replace('\\', '/');
+        while (normalized.StartsWith("./", StringComparison.Ordinal))
+        {
+            normalized = normalized.Substring(2);
+        }
+
+        normalized = normalized.Trim('/');
+#if NETSTANDARD2_0
+        if (normalized.Length == 0 || normalized.IndexOf(':') >= 0)
+#else
+        if (normalized.Length == 0 || normalized.Contains(':'))
+#endif
+        {
+            return null;
+        }
+
+        string[] segments = normalized.Split('/');
+        foreach (string seg in segments)
+        {
+            if (seg.Length == 0 || seg is "." or "..")
+            {
+                return null;
+            }
+        }
+
+        return normalized + "/content.xml";
+    }
+
+    private static ChartSnapshot ParseChartSnapshot(XElement chart)
+    {
+        string? chartClass = (string?)chart.Attribute(XName.Get("class", OdfNamespaces.Chart));
+        string kind = chartClass switch
+        {
+            "chart:line" or "line" => "line",
+            "chart:area" or "area" => "area",
+            "chart:circle" or "circle" or "chart:pie" or "pie" => "pie",
+            "chart:ring" or "ring" => "ring",
+            _ => "bar",
+        };
+
+        XElement? titleEl = chart.Element(XName.Get("title", OdfNamespaces.Chart));
+        string? title = titleEl is null
+            ? null
+            : string.Join(" ", titleEl.Descendants(XName.Get("p", OdfNamespaces.Text))
+                .Select(p => p.Value.Trim())
+                .Where(text => text.Length > 0));
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            title = null;
+        }
+
+        var categories = new List<string>();
+        var seriesList = new List<(string Name, double[] Values)>();
+        XElement? table = chart.Descendants(XName.Get("table", OdfNamespaces.Table)).FirstOrDefault();
+        if (table is not null)
+        {
+            ParseChartTableData(table, categories, seriesList);
+        }
+
+        return new ChartSnapshot(kind, title, categories, seriesList);
+    }
+
+    private static void ParseChartTableData(
+        XElement table,
+        List<string> categories,
+        List<(string Name, double[] Values)> seriesList)
+    {
+        XName headerRowsName = XName.Get("table-header-rows", OdfNamespaces.Table);
+        XName rowsGroupName = XName.Get("table-rows", OdfNamespaces.Table);
+        XName rowName = XName.Get("table-row", OdfNamespaces.Table);
+
+        var headerRows = new List<List<(bool IsNumeric, double Number, string Text)>>();
+        var bodyRows = new List<List<(bool IsNumeric, double Number, string Text)>>();
+
+        foreach (XElement child in table.Elements())
+        {
+            if (child.Name == headerRowsName)
+            {
+                foreach (XElement r in child.Elements(rowName))
+                {
+                    if (headerRows.Count < 4)
+                    {
+                        headerRows.Add(ReadChartTableRow(r));
+                    }
+                }
+            }
+            else if (child.Name == rowsGroupName)
+            {
+                foreach (XElement r in child.Elements(rowName))
+                {
+                    if (bodyRows.Count < 100)
+                    {
+                        bodyRows.Add(ReadChartTableRow(r));
+                    }
+                }
+            }
+            else if (child.Name == rowName && bodyRows.Count < 100)
+            {
+                bodyRows.Add(ReadChartTableRow(child));
+            }
+        }
+
+        if (headerRows.Count == 0 && bodyRows.Count >= 2 && bodyRows[0].Count >= 2 &&
+            bodyRows[0].Skip(1).Any(cell => !cell.IsNumeric && !string.IsNullOrEmpty(cell.Text)))
+        {
+            headerRows.Add(bodyRows[0]);
+            bodyRows.RemoveAt(0);
+        }
+
+        int maxCols = bodyRows.Count == 0 ? 0 : bodyRows.Max(r => r.Count);
+        if (maxCols == 0)
+        {
+            return;
+        }
+
+        int valueStartCol = maxCols >= 2 ? 1 : 0;
+        int seriesCount = Math.Min(16, maxCols - valueStartCol);
+        List<(bool IsNumeric, double Number, string Text)>? header = headerRows.Count > 0 ? headerRows[headerRows.Count - 1] : null;
+        string[] seriesNames = new string[seriesCount];
+        double[][] seriesValues = new double[seriesCount][];
+        for (int s = 0; s < seriesCount; s++)
+        {
+            int col = valueStartCol + s;
+            string? headerText = header is not null && col < header.Count ? header[col].Text : null;
+            seriesNames[s] = string.IsNullOrWhiteSpace(headerText)
+                ? "Series " + (s + 1).ToString(CultureInfo.InvariantCulture)
+                : headerText!;
+            seriesValues[s] = new double[bodyRows.Count];
+        }
+
+        for (int r = 0; r < bodyRows.Count; r++)
+        {
+            List<(bool IsNumeric, double Number, string Text)> row = bodyRows[r];
+            string category = valueStartCol == 1 && row.Count > 0 && !string.IsNullOrWhiteSpace(row[0].Text)
+                ? row[0].Text
+                : (r + 1).ToString(CultureInfo.InvariantCulture);
+            categories.Add(category);
+
+            for (int s = 0; s < seriesCount; s++)
+            {
+                int col = valueStartCol + s;
+                seriesValues[s][r] = col < row.Count && row[col].IsNumeric ? row[col].Number : 0.0;
+            }
+        }
+
+        for (int s = 0; s < seriesCount; s++)
+        {
+            seriesList.Add((seriesNames[s], seriesValues[s]));
+        }
+    }
+
+    private static List<(bool IsNumeric, double Number, string Text)> ReadChartTableRow(XElement row)
+    {
+        var cells = new List<(bool, double, string)>();
+        XName cellName = XName.Get("table-cell", OdfNamespaces.Table);
+        XName coveredName = XName.Get("covered-table-cell", OdfNamespaces.Table);
+        XName repeatName = XName.Get("number-columns-repeated", OdfNamespaces.Table);
+        XName valueTypeName = XName.Get("value-type", OdfNamespaces.Office);
+        XName valueAttrName = XName.Get("value", OdfNamespaces.Office);
+
+        foreach (XElement cell in row.Elements())
+        {
+            if (cell.Name != cellName && cell.Name != coveredName)
+            {
+                continue;
+            }
+
+            int repeat = int.TryParse((string?)cell.Attribute(repeatName), NumberStyles.Integer, CultureInfo.InvariantCulture, out int r) && r > 0
+                ? Math.Min(r, 32)
+                : 1;
+            string? valueType = (string?)cell.Attribute(valueTypeName);
+            string text = cell.Value.Trim();
+            bool isNumeric = false;
+            double number = 0.0;
+
+            if (valueType is "float" or "currency" or "percentage")
+            {
+                string? rawVal = (string?)cell.Attribute(valueAttrName);
+                if (double.TryParse(rawVal ?? text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
+                {
+                    isNumeric = true;
+                    number = parsed;
+                    if (text.Length == 0)
+                    {
+                        text = parsed.ToString("0.##", CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+            else if (string.IsNullOrEmpty(valueType) &&
+                double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedText))
+            {
+                isNumeric = true;
+                number = parsedText;
+            }
+
+            for (int i = 0; i < repeat && cells.Count < 32; i++)
+            {
+                cells.Add((isNumeric, number, text));
+            }
+        }
+
+        return cells;
+    }
+
+    private static double ClampDouble(double value, double min, double max) =>
+        value < min ? min : (value > max ? max : value);
 
     private static void AppendEncodedText(StringBuilder sb, string? text)
     {

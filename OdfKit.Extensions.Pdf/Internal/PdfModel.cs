@@ -128,6 +128,39 @@ internal sealed class ShapeInline(
     internal RunStyle LabelStyle { get; } = labelStyle;
 }
 
+internal enum PdfChartKind
+{
+    Bar,
+    Line,
+    Area,
+    Pie,
+    Ring,
+}
+
+internal sealed class ChartInline(
+    PdfChartKind kind,
+    double width,
+    double height,
+    string? title,
+    IReadOnlyList<string> categories,
+    IReadOnlyList<(string Name, double[] Values)> series,
+    RunStyle labelStyle) : PdfInline
+{
+    internal PdfChartKind Kind { get; } = kind;
+
+    internal double Width { get; } = width;
+
+    internal double Height { get; } = height;
+
+    internal string? Title { get; } = title;
+
+    internal IReadOnlyList<string> Categories { get; } = categories;
+
+    internal IReadOnlyList<(string Name, double[] Values)> Series { get; } = series;
+
+    internal RunStyle LabelStyle { get; } = labelStyle;
+}
+
 internal sealed class TextAnnotationInline(string marker, string? author, string contents, RunStyle style) : PdfInline
 {
     internal string Marker { get; } = marker;

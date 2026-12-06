@@ -127,6 +127,7 @@ internal sealed class PdfLayoutEngine
         Break,
         Image,
         Shape,
+        Chart,
     }
 
     private sealed class Atom
@@ -140,6 +141,7 @@ internal sealed class PdfLayoutEngine
         internal bool Preserve;
         internal ImageInline? Image;
         internal ShapeInline? Shape;
+        internal ChartInline? Chart;
         internal (string? Author, string Contents)? TextAnnotation;
     }
 
@@ -152,6 +154,7 @@ internal sealed class PdfLayoutEngine
         internal List<(int Glyph, int CodePoint)> Glyphs = [];
         internal ImageInline? Image;
         internal ShapeInline? Shape;
+        internal ChartInline? Chart;
         internal (string? Author, string Contents)? TextAnnotation;
     }
 
@@ -193,6 +196,15 @@ internal sealed class PdfLayoutEngine
                         Kind = AtomKind.Shape,
                         Shape = shape,
                         Width = shape.Width,
+                        Style = paragraph.BaseStyle,
+                    });
+                    break;
+                case ChartInline chart:
+                    atoms.Add(new Atom
+                    {
+                        Kind = AtomKind.Chart,
+                        Chart = chart,
+                        Width = chart.Width,
                         Style = paragraph.BaseStyle,
                     });
                     break;
@@ -294,7 +306,7 @@ internal sealed class PdfLayoutEngine
             return true;
         }
 
-        if (a.Kind == AtomKind.Image || b.Kind == AtomKind.Image || a.Kind == AtomKind.Shape || b.Kind == AtomKind.Shape)
+        if (a.Kind == AtomKind.Image || b.Kind == AtomKind.Image || a.Kind == AtomKind.Shape || b.Kind == AtomKind.Shape || a.Kind == AtomKind.Chart || b.Kind == AtomKind.Chart)
         {
             return true;
         }
@@ -518,6 +530,14 @@ internal sealed class PdfLayoutEngine
                 continue;
             }
 
+            if (atom.Kind == AtomKind.Chart && atom.Chart is ChartInline chart)
+            {
+                line.Fragments.Add(new Fragment { Style = atom.Style, X = x, Width = atom.Width, Chart = chart });
+                x += atom.Width + (gaps.Contains(i) ? extraPerGap : 0);
+                current = null;
+                continue;
+            }
+
             if (atom.Kind == AtomKind.Tab || atom.Font is null)
             {
                 x += atom.Width;
@@ -557,6 +577,11 @@ internal sealed class PdfLayoutEngine
         if (atom.Kind == AtomKind.Shape && atom.Shape is ShapeInline shape)
         {
             return (shape.Height, 0);
+        }
+
+        if (atom.Kind == AtomKind.Chart && atom.Chart is ChartInline chart)
+        {
+            return (chart.Height, 0);
         }
 
         return atom.Font is null ? BaseMetrics(atom.Style) : FontMetrics(atom.Font, atom.Style.Size);
@@ -607,6 +632,12 @@ internal sealed class PdfLayoutEngine
             if (fragment.Shape is ShapeInline shape)
             {
                 DrawShape(page, shape, x, baseline - shape.Height);
+                continue;
+            }
+
+            if (fragment.Chart is ChartInline chart)
+            {
+                DrawChart(page, chart, x, baseline - chart.Height);
                 continue;
             }
 
@@ -664,10 +695,252 @@ internal sealed class PdfLayoutEngine
             return;
         }
 
-        var labelAtoms = new List<Atom>();
-        AppendText(labelAtoms, new TextInline(shape.Label!.Trim(), shape.LabelStyle, false));
+        DrawLabelText(page, shape.Label!, shape.LabelStyle, x + (shape.Width / 2.0), yTop + (shape.Height / 2.0), centered: true);
+    }
+
+    private static readonly PdfColor[] s_chartColors =
+    [
+        new PdfColor(0.145, 0.388, 0.922),
+        new PdfColor(0.086, 0.639, 0.290),
+        new PdfColor(0.918, 0.345, 0.047),
+        new PdfColor(0.576, 0.200, 0.918),
+        new PdfColor(0.031, 0.569, 0.698),
+        new PdfColor(0.863, 0.149, 0.149),
+    ];
+
+    private static readonly PdfColor[] s_chartSoftAreaColors =
+    [
+        new PdfColor(0.75, 0.85, 0.98),
+        new PdfColor(0.78, 0.93, 0.82),
+        new PdfColor(0.98, 0.84, 0.75),
+        new PdfColor(0.89, 0.80, 0.98),
+        new PdfColor(0.76, 0.92, 0.95),
+        new PdfColor(0.98, 0.80, 0.80),
+    ];
+
+    private void DrawChart(PdfPageBuilder page, ChartInline chart, double x, double yTop)
+    {
+        var borderColor = new PdfColor(0.85, 0.88, 0.92);
+        page.FilledRectangle(x, yTop, chart.Width, chart.Height, new PdfColor(1, 1, 1), borderColor, 0.6);
+
+        double topPad = 10.0;
+        if (!string.IsNullOrWhiteSpace(chart.Title))
+        {
+            RunStyle titleStyle = new(chart.LabelStyle.FontName, 10.0, true, false, false, PdfColor.Black, null);
+            DrawLabelText(page, chart.Title!, titleStyle, x + (chart.Width / 2.0), yTop + 14.0, centered: true);
+            topPad = 26.0;
+        }
+
+        if (chart.Kind is PdfChartKind.Pie or PdfChartKind.Ring)
+        {
+            DrawPieOrRingChart(page, chart, x, yTop, topPad);
+        }
+        else
+        {
+            DrawCartesianChart(page, chart, x, yTop, topPad);
+        }
+    }
+
+    private void DrawCartesianChart(PdfPageBuilder page, ChartInline chart, double x, double yTop, double topPad)
+    {
+        double plotLeft = x + 36.0;
+        double plotRight = x + chart.Width - 14.0;
+        double plotTop = yTop + topPad + 6.0;
+        double legendSpace = chart.Series.Count > 0 ? 20.0 : 0.0;
+        double plotBottom = yTop + chart.Height - 22.0 - legendSpace;
+        double plotWidth = Math.Max(20.0, plotRight - plotLeft);
+        double plotHeight = Math.Max(20.0, plotBottom - plotTop);
+
+        double minVal = 0.0;
+        double maxVal = 0.0;
+        bool hasAny = false;
+        foreach ((_, double[] values) in chart.Series)
+        {
+            foreach (double v in values)
+            {
+                if (!hasAny)
+                {
+                    minVal = Math.Min(0.0, v);
+                    maxVal = Math.Max(0.0, v);
+                    hasAny = true;
+                }
+                else
+                {
+                    minVal = Math.Min(minVal, v);
+                    maxVal = Math.Max(maxVal, v);
+                }
+            }
+        }
+
+        if (!hasAny || maxVal - minVal < 1e-9)
+        {
+            maxVal = minVal + 1.0;
+        }
+
+        double MapY(double v) => plotBottom - ((v - minVal) / (maxVal - minVal) * plotHeight);
+        double zeroY = MapY(0.0);
+
+        var axisColor = new PdfColor(0.39, 0.45, 0.55);
+        page.Line(plotLeft, plotTop, plotLeft, plotBottom, 0.8, axisColor);
+        page.Line(plotLeft, zeroY, plotRight, zeroY, 0.8, axisColor);
+
+        RunStyle tickStyle = new(chart.LabelStyle.FontName, 7.5, false, false, false, axisColor, null);
+        DrawLabelText(page, maxVal.ToString("0.##", CultureInfo.InvariantCulture), tickStyle, plotLeft - 4.0, plotTop + 2.0, centered: false, rightAlign: true);
+        DrawLabelText(page, "0", tickStyle, plotLeft - 4.0, zeroY, centered: false, rightAlign: true);
+
+        int catCount = chart.Categories.Count;
+        int seriesCount = chart.Series.Count;
+        if (catCount > 0 && seriesCount > 0)
+        {
+            double groupWidth = plotWidth / catCount;
+            if (chart.Kind is PdfChartKind.Line or PdfChartKind.Area)
+            {
+                for (int s = 0; s < seriesCount; s++)
+                {
+                    PdfColor strokeColor = s_chartColors[s % s_chartColors.Length];
+                    double[] values = chart.Series[s].Values;
+                    var linePoints = new List<(double X, double YTop)>(catCount);
+                    for (int c = 0; c < catCount && c < values.Length; c++)
+                    {
+                        linePoints.Add((plotLeft + ((c + 0.5) * groupWidth), MapY(values[c])));
+                    }
+
+                    if (chart.Kind == PdfChartKind.Area && linePoints.Count >= 2)
+                    {
+                        var areaPoints = new List<(double X, double YTop)>(linePoints.Count + 2)
+                        {
+                            (linePoints[0].X, zeroY),
+                        };
+                        areaPoints.AddRange(linePoints);
+                        areaPoints.Add((linePoints[linePoints.Count - 1].X, zeroY));
+                        page.FilledPolygon(areaPoints, s_chartSoftAreaColors[s % s_chartSoftAreaColors.Length], null, 0);
+                    }
+
+                    page.Polyline(linePoints, 1.5, strokeColor);
+                    foreach ((double px, double py) in linePoints)
+                    {
+                        page.Ellipse(px - 2.0, py - 2.0, 4.0, 4.0, strokeColor, null, 0);
+                    }
+                }
+            }
+            else
+            {
+                double innerWidth = groupWidth * 0.72;
+                double barWidth = Math.Max(2.0, innerWidth / seriesCount);
+                for (int c = 0; c < catCount; c++)
+                {
+                    double groupStart = plotLeft + (c * groupWidth) + ((groupWidth - innerWidth) / 2.0);
+                    for (int s = 0; s < seriesCount; s++)
+                    {
+                        double[] values = chart.Series[s].Values;
+                        if (c >= values.Length)
+                        {
+                            continue;
+                        }
+
+                        double yVal = MapY(values[c]);
+                        double rectY = Math.Min(yVal, zeroY);
+                        double rectH = Math.Max(1.0, Math.Abs(zeroY - yVal));
+                        double rectX = groupStart + (s * barWidth);
+                        page.FilledRectangle(rectX, rectY, Math.Max(1.5, barWidth - 1.0), rectH, s_chartColors[s % s_chartColors.Length], null, 0);
+                    }
+                }
+            }
+
+            RunStyle labelStyle = new(chart.LabelStyle.FontName, 7.5, false, false, false, PdfColor.Black, null);
+            for (int c = 0; c < catCount; c++)
+            {
+                double cx = plotLeft + ((c + 0.5) * groupWidth);
+                DrawLabelText(page, chart.Categories[c], labelStyle, cx, plotBottom + 10.0, centered: true);
+            }
+        }
+
+        if (seriesCount > 0)
+        {
+            double lx = plotLeft;
+            double ly = yTop + chart.Height - 10.0;
+            RunStyle legendStyle = new(chart.LabelStyle.FontName, 7.5, false, false, false, PdfColor.Black, null);
+            for (int s = 0; s < seriesCount && lx < x + chart.Width - 24.0; s++)
+            {
+                page.FilledRectangle(lx, ly - 5.0, 7.0, 7.0, s_chartColors[s % s_chartColors.Length], null, 0);
+                double widthUsed = DrawLabelText(page, chart.Series[s].Name, legendStyle, lx + 10.0, ly - 1.5, centered: false);
+                lx += 16.0 + widthUsed;
+            }
+        }
+    }
+
+    private void DrawPieOrRingChart(PdfPageBuilder page, ChartInline chart, double x, double yTop, double topPad)
+    {
+        if (chart.Series.Count == 0)
+        {
+            return;
+        }
+
+        double[] values = chart.Series[0].Values;
+        double total = 0.0;
+        for (int i = 0; i < values.Length; i++)
+        {
+            total += Math.Max(0.0, values[i]);
+        }
+
+        double availH = Math.Max(30.0, chart.Height - topPad - 12.0);
+        double radius = Math.Min(chart.Width * 0.28, availH * 0.44);
+        double cx = x + Math.Max(radius + 14.0, chart.Width * 0.35);
+        double cy = yTop + topPad + (availH / 2.0);
+        var white = new PdfColor(1, 1, 1);
+
+        if (total > 0)
+        {
+            double angle = -Math.PI / 2.0;
+            for (int i = 0; i < values.Length; i++)
+            {
+                double val = Math.Max(0.0, values[i]);
+                if (val <= 0)
+                {
+                    continue;
+                }
+
+                double sweep = (val / total) * (2.0 * Math.PI);
+                page.PieSlice(cx, cy, radius, angle, angle + sweep, s_chartColors[i % s_chartColors.Length], white, 0.8);
+                angle += sweep;
+            }
+
+            if (chart.Kind == PdfChartKind.Ring)
+            {
+                double innerR = radius * 0.48;
+                page.Ellipse(cx - innerR, cy - innerR, innerR * 2.0, innerR * 2.0, white, null, 0);
+            }
+        }
+
+        double lx = cx + radius + 16.0;
+        double ly = yTop + topPad + 14.0;
+        RunStyle legendStyle = new(chart.LabelStyle.FontName, 7.5, false, false, false, PdfColor.Black, null);
+        for (int i = 0; i < chart.Categories.Count && ly < yTop + chart.Height - 6.0; i++)
+        {
+            page.FilledRectangle(lx, ly - 5.0, 7.0, 7.0, s_chartColors[i % s_chartColors.Length], null, 0);
+            DrawLabelText(page, chart.Categories[i], legendStyle, lx + 10.0, ly - 1.5, centered: false);
+            ly += 12.0;
+        }
+    }
+
+    private double DrawLabelText(
+        PdfPageBuilder page,
+        string text,
+        RunStyle style,
+        double anchorX,
+        double middleYTop,
+        bool centered,
+        bool rightAlign = false)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return 0;
+        }
+
+        var atoms = new List<Atom>();
+        AppendText(atoms, new TextInline(text.Trim(), style, false));
         double totalWidth = 0;
-        foreach (Atom atom in labelAtoms)
+        foreach (Atom atom in atoms)
         {
             if (atom.Font is not null)
             {
@@ -677,35 +950,39 @@ internal sealed class PdfLayoutEngine
 
         if (totalWidth <= 0)
         {
-            return;
+            return 0;
         }
 
-        double currentX = x + Math.Max(2, (shape.Width - totalWidth) / 2.0);
-        double labelBaseline = yTop + (shape.Height / 2.0) + (shape.LabelStyle.Size * 0.35);
-        PdfColor textColor = shape.LabelStyle.Color ?? PdfColor.Black;
+        double currentX = centered
+            ? anchorX - (totalWidth / 2.0)
+            : rightAlign ? anchorX - totalWidth : anchorX;
+        double labelBaseline = middleYTop + (style.Size * 0.35);
+        PdfColor textColor = style.Color ?? PdfColor.Black;
         int index = 0;
-        while (index < labelAtoms.Count)
+        while (index < atoms.Count)
         {
-            PdfFontResource? font = labelAtoms[index].Font;
+            PdfFontResource? font = atoms[index].Font;
             if (font is null)
             {
-                currentX += labelAtoms[index].Width;
+                currentX += atoms[index].Width;
                 index++;
                 continue;
             }
 
             var run = new List<(int Glyph, int CodePoint)>();
             double runWidth = 0;
-            while (index < labelAtoms.Count && ReferenceEquals(labelAtoms[index].Font, font))
+            while (index < atoms.Count && ReferenceEquals(atoms[index].Font, font))
             {
-                run.Add((labelAtoms[index].Glyph, labelAtoms[index].CodePoint));
-                runWidth += labelAtoms[index].Width;
+                run.Add((atoms[index].Glyph, atoms[index].CodePoint));
+                runWidth += atoms[index].Width;
                 index++;
             }
 
-            page.Text(font, shape.LabelStyle.Size, currentX, labelBaseline, run, shape.LabelStyle.Bold, shape.LabelStyle.Italic, textColor);
+            page.Text(font, style.Size, currentX, labelBaseline, run, style.Bold, style.Italic, textColor);
             currentX += runWidth;
         }
+
+        return totalWidth;
     }
 
     // ---------- 表格 ----------

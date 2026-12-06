@@ -3,6 +3,8 @@ using System.IO;
 using OdfKit.Core;
 using OdfKit.DOM;
 using OdfKit.Export;
+using OdfKit.Spreadsheet;
+using OdfKit.Styles;
 using OdfKit.Text;
 using Xunit;
 
@@ -299,5 +301,101 @@ public class HtmlExportTests
         Assert.Contains(">框標</text>", html, StringComparison.Ordinal);
         Assert.Contains(">菱形</text>", html, StringComparison.Ordinal);
         Assert.Contains("<div class=\"odf-textbox\"><p>文字方塊內容</p></div>", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies HTML export renders embedded inline and packaged ODF charts (bar, line, pie) as SVG elements with data and titles.
+    /// 驗證 HTML 匯出可將內聯與子封裝嵌入式 ODF 圖表（長條、折線、圓餅圖）轉為含標題與資料系列的 SVG 元素。
+    /// </summary>
+    [Fact]
+    public void ExportRendersInlineAndPackagedChartsAsSvg()
+    {
+        const string xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+                xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+                xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+                xmlns:chart="urn:oasis:names:tc:opendocument:xmlns:chart:1.0"
+                office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+              <office:body><office:text>
+                <draw:frame svg:width="10cm" svg:height="6cm">
+                  <draw:object>
+                    <office:document office:mimetype="application/vnd.oasis.opendocument.chart" office:version="1.3">
+                      <office:body><office:chart>
+                        <chart:chart chart:class="chart:bar">
+                          <chart:title><text:p>Quarterly &lt;Sales&gt;</text:p></chart:title>
+                          <table:table>
+                            <table:table-header-rows>
+                              <table:table-row>
+                                <table:table-cell><text:p>Period</text:p></table:table-cell>
+                                <table:table-cell><text:p>Revenue</text:p></table:table-cell>
+                              </table:table-row>
+                            </table:table-header-rows>
+                            <table:table-row><table:table-cell><text:p>Q1</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="120"/></table:table-row>
+                            <table:table-row><table:table-cell><text:p>Q2</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="240"/></table:table-row>
+                          </table:table>
+                        </chart:chart>
+                      </office:chart></office:body>
+                    </office:document>
+                  </draw:object>
+                </draw:frame>
+                <draw:frame svg:width="8cm" svg:height="5cm">
+                  <draw:object>
+                    <chart:chart chart:class="chart:line">
+                      <chart:title><text:p>Trend</text:p></chart:title>
+                      <table:table>
+                        <table:table-row><table:table-cell><text:p>Cat</text:p></table:table-cell><table:table-cell><text:p>Latency</text:p></table:table-cell></table:table-row>
+                        <table:table-row><table:table-cell><text:p>Mon</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="15"/></table:table-row>
+                        <table:table-row><table:table-cell><text:p>Tue</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="30"/></table:table-row>
+                      </table:table>
+                    </chart:chart>
+                  </draw:object>
+                </draw:frame>
+                <draw:frame svg:width="8cm" svg:height="5cm">
+                  <draw:object>
+                    <chart:chart chart:class="chart:circle">
+                      <chart:title><text:p>Share</text:p></chart:title>
+                      <table:table>
+                        <table:table-row><table:table-cell><text:p>North</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="60"/></table:table-row>
+                        <table:table-row><table:table-cell><text:p>South</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="40"/></table:table-row>
+                      </table:table>
+                    </chart:chart>
+                  </draw:object>
+                </draw:frame>
+              </office:text></office:body>
+            </office:document>
+            """;
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml));
+        using var inlineDoc = (TextDocument)OdfDocument.Load(source, "charts.fodt");
+
+        string inlineHtml = OdfHtmlExporter.Export(inlineDoc, new OdfHtmlExportOptions { FullPage = false });
+        Assert.Contains("<figure class=\"odf-chart\"><svg xmlns=\"http://www.w3.org/2000/svg\" class=\"odf-chart-svg\"", inlineHtml, StringComparison.Ordinal);
+        Assert.Contains("Quarterly &lt;Sales&gt;", inlineHtml, StringComparison.Ordinal);
+        Assert.Contains("Revenue", inlineHtml, StringComparison.Ordinal);
+        Assert.Contains("<rect ", inlineHtml, StringComparison.Ordinal);
+        Assert.Contains("<polyline ", inlineHtml, StringComparison.Ordinal);
+        Assert.Contains("<path d=\"M ", inlineHtml, StringComparison.Ordinal);
+        Assert.Contains("North", inlineHtml, StringComparison.Ordinal);
+
+        using var pkgDoc = TextDocument.Create();
+        var para = pkgDoc.AddParagraph("圖表章節");
+        pkgDoc.AddChart(
+            para,
+            new OdfChartDefinition
+            {
+                ChartType = OdfChartType.Bar,
+                Title = "Packaged Chart",
+                DataRange = new OdfCellRange(0, 0, 2, 1),
+                HasLegend = true,
+            },
+            OdfLength.Parse("10cm"),
+            OdfLength.Parse("6cm"));
+
+        string pkgHtml = OdfHtmlExporter.Export(pkgDoc, new OdfHtmlExportOptions { FullPage = false });
+        Assert.Contains("class=\"odf-chart-svg\"", pkgHtml, StringComparison.Ordinal);
+        Assert.Contains("Packaged Chart", pkgHtml, StringComparison.Ordinal);
+        Assert.Contains("<rect ", pkgHtml, StringComparison.Ordinal);
     }
 }

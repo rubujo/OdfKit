@@ -198,6 +198,84 @@ internal sealed class PdfPageBuilder(double width, double height)
             .Append(op).Append(" Q\n");
     }
 
+    internal void Polyline(IReadOnlyList<(double X, double YTop)> points, double thickness, PdfColor color)
+    {
+        if (points.Count < 2)
+        {
+            return;
+        }
+
+        _content.Append("q ").Append(color.Stroke()).Append(' ').Append(PdfCore.Number(thickness)).Append(" w ")
+            .Append(PdfCore.Number(points[0].X)).Append(' ').Append(PdfCore.Number(Height - points[0].YTop)).Append(" m ");
+        for (int index = 1; index < points.Count; index++)
+        {
+            _content.Append(PdfCore.Number(points[index].X)).Append(' ').Append(PdfCore.Number(Height - points[index].YTop)).Append(" l ");
+        }
+
+        _content.Append("S Q\n");
+    }
+
+    internal void FilledPolygon(IReadOnlyList<(double X, double YTop)> points, PdfColor? fill, PdfColor? stroke, double strokeWidth)
+    {
+        if (points.Count < 3)
+        {
+            return;
+        }
+
+        string? op = PaintOperator(fill is not null, stroke is not null);
+        if (op is null)
+        {
+            return;
+        }
+
+        _content.Append("q ");
+        if (fill is PdfColor fillColor)
+        {
+            _content.Append(fillColor.Fill()).Append(' ');
+        }
+
+        if (stroke is PdfColor strokeColor)
+        {
+            _content.Append(strokeColor.Stroke()).Append(' ').Append(PdfCore.Number(strokeWidth)).Append(" w ");
+        }
+
+        _content.Append(PdfCore.Number(points[0].X)).Append(' ').Append(PdfCore.Number(Height - points[0].YTop)).Append(" m ");
+        for (int index = 1; index < points.Count; index++)
+        {
+            _content.Append(PdfCore.Number(points[index].X)).Append(' ').Append(PdfCore.Number(Height - points[index].YTop)).Append(" l ");
+        }
+
+        _content.Append("h ").Append(op).Append(" Q\n");
+    }
+
+    internal void PieSlice(double cx, double cyTop, double radius, double startAngleRad, double endAngleRad, PdfColor fill, PdfColor stroke, double strokeWidth)
+    {
+        double sweep = endAngleRad - startAngleRad;
+        if (sweep <= 0 || radius <= 0)
+        {
+            return;
+        }
+
+        if (sweep >= (2.0 * Math.PI) - 1e-4)
+        {
+            Ellipse(cx - radius, cyTop - radius, radius * 2.0, radius * 2.0, fill, stroke, strokeWidth);
+            return;
+        }
+
+        int steps = Math.Max(4, (int)Math.Ceiling(sweep / (Math.PI / 30.0)));
+        var points = new List<(double X, double YTop)>(steps + 2)
+        {
+            (cx, cyTop),
+        };
+        for (int i = 0; i <= steps; i++)
+        {
+            double angle = startAngleRad + (sweep * i / steps);
+            points.Add((cx + (radius * Math.Cos(angle)), cyTop + (radius * Math.Sin(angle))));
+        }
+
+        FilledPolygon(points, fill, stroke, strokeWidth);
+    }
+
     private void AppendBezier(double x1, double y1, double x2, double y2, double x3, double y3)
     {
         _content.Append(PdfCore.Number(x1)).Append(' ').Append(PdfCore.Number(y1)).Append(' ')
