@@ -177,19 +177,16 @@ internal static partial class OdfProfileRuleValidator
                     profileId: profile.Id));
             }
 
-            // 裸 MathML 沒有內建的完整 grammar；保留互通形狀，但明確回報未驗證的範圍。
-            if (document.Root.Name.NamespaceName == "http://www.w3.org/1998/Math/MathML" &&
+            // 裸 MathML（ODF 官網 Formula 封裝根節點）依 W3C MathML 2.0/3.0 結構、元數與屬性規則驗證。
+            if (document.Root.Name.NamespaceName == OdfMathMlValidator.MathMlNamespace &&
                 document.Root.Name.LocalName == "math")
             {
-                issues.Add(new OdfValidationIssue(
-                    OdfIssueSeverity.Warning,
-                    "ODF3103",
-                    "MathML content was not validated against a complete MathML schema.",
-                    packagePath,
-                    "/math",
-                    profileId: profile.Id));
+                OdfMathMlValidator.Validate(document.Root, packagePath, profile, schema.Version, rule, issues);
                 return;
             }
+
+            // 嵌入於 draw:object 或 office:formula 的行內 math:math 亦於外延清洗前依 MathML 規則驗證。
+            ValidateEmbeddedMathMl(document.Root, packagePath, profile, schema.Version, rule, issues);
 
             // Extended 才能先處理 foreign content；Strict 必須直接比對原始 grammar，
             // 由 schema 決定哪些擴充位置合法，不可先刪除不合法屬性讓它通過。
@@ -326,6 +323,26 @@ internal static partial class OdfProfileRuleValidator
                 $"ODF XML entry is not well-formed during schema pattern checks: {ex.Message}",
                 packagePath,
                 profileId: profile.Id));
+        }
+    }
+
+    private static void ValidateEmbeddedMathMl(
+        XElement root,
+        string? packagePath,
+        OdfComplianceProfile profile,
+        OdfVersion documentVersion,
+        OdfPolicyRule rule,
+        List<OdfValidationIssue> issues)
+    {
+        XName mathName = XName.Get("math", OdfMathMlValidator.MathMlNamespace);
+        foreach (XElement candidate in root.Descendants(mathName))
+        {
+            if (candidate.Ancestors(mathName).Any())
+            {
+                continue;
+            }
+
+            OdfMathMlValidator.Validate(candidate, packagePath, profile, documentVersion, rule, issues);
         }
     }
 

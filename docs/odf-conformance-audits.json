@@ -167,10 +167,10 @@
     {
       "id": "EXEMPT-001",
       "scope": "validator",
-      "status": "validator-gap",
+      "status": "partial",
       "priority": "P1",
       "requirement": "Formula 的裸 MathML 需要完整語法驗證。",
-      "assessment": "目前僅保留 root 互通形狀，沒有完整 MathML grammar；新增 ODF3103 警告，仍不能證明 MathML 合規。",
+      "assessment": "已在 OdfMathMlValidator 實作 W3C MathML 2.0/3.0 淨室結構、命名空間、元數（如 mfrac/mroot/msubsup/mmultiscripts）、版面配置與屬性／型別檢核（ODF3151，含裸 math:math 與嵌入 draw:object／office:formula 內容並依 ODF 版本區分 MathML 3.0 元素），移除裸 math:math 原本的 ODF3103 豁免警告（office:formula 相容形狀仍維持 ODF3103）；惟尚未以完整 W3C MathML 3.0 RNG schema 進行全面差異比對，暫維持 partial。",
       "clauses": [
         "ODF-1.2/schema/2.2.9",
         "ODF-1.3/schema/2.2.9",
@@ -178,15 +178,20 @@
       ],
       "implementation": [
         "OdfKit/Compliance/OdfProfileRuleValidator.SchemaPatterns.cs",
-        "OdfKit/Compliance/OdfPackageValidator.XmlRoots.cs"
+        "OdfKit/Compliance/OdfPackageValidator.XmlRoots.cs",
+        "OdfKit/Compliance/OdfMathMlValidator.cs"
       ],
       "tests": [
         {
           "path": "OdfKit.Tests/OdfConformanceGapTests.cs",
-          "symbol": "BareMathmlExemptionIsVisibleInValidationReport"
+          "symbol": "BareMathmlIsValidatedAgainstMathMlGrammar"
+        },
+        {
+          "path": "OdfKit.Tests/OdfMathMlGrammarConformanceTests.cs",
+          "symbol": "InvalidMathMlStructuresAndAttributesAreRejectedWithBlockingErrors"
         }
       ],
-      "nextAction": "建立版本適用的 MathML grammar 與非法子元素、屬性、datatype 正負 corpus；不得用警告當修正完成。"
+      "nextAction": "針對完整 W3C MathML 3.0 RNG 與 MathML 2.0 DTD 建立外部差異測試基準，持續補強內容模型細部邊界。"
     },
     {
       "id": "EXEMPT-002",

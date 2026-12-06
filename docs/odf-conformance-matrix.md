@@ -73,7 +73,7 @@ schema 名稱自動關聯也不證明 matcher 與 Jing 完全等價，更不涵�
 
 | 優先級／ID | 未涵蓋範圍 | 裁決 |
 | --- | --- | --- |
-| P1／EXEMPT-001 | 裸 MathML 的完整 grammar。 | 明確的 validator-gap；現在有 `ODF3103` 警告，但沒有修成完整 MathML 驗證。 |
+| P1／EXEMPT-001 | 裸 MathML 的完整 grammar。 | partial；已於 `OdfMathMlValidator` 實作 W3C MathML 2.0/3.0 結構、元數、命名空間與屬性／型別檢核（`ODF3151`，含版本區分）並移除裸 `math:math` 的 `ODF3103` 豁免警告；因尚未完成完整 W3C MathML 3.0 RNG schema 差異比對，仍維持 `partial`。 |
 | P1／EXEMPT-002 | SDK office:formula 相容形狀與 Database 參照語意。 | Database 已使用官方 grammar，不再豁免；office:formula 非官方 body 分支，仍有明示相容限制，不能算成官方 Formula 合規。 |
 | P1／GAP-001 | IDREF、style/name、跨串流參照的目標解析與 scope。 | partial；已加入重複 `xml:id`、同串流 `IDREF`/`IDREFS`（`ODF3144`）、樣式唯一性警告（`ODF3145`）、`table:named-expressions` 唯一性（`ODF3146`）及跨串流 `master-page`（`ODF3147`）／`page-layout`（`ODF3148`）／`font-face`（`ODF3149`）／樣式參照警告（`ODF3150`）；剩餘控制項與填充參照持續擴充，不宣稱全覆蓋。 |
 | P1／GAP-003 | QName／namespacedToken 的 namespace 與相等比較。 | data 節點已接入目前元素的 prefix binding 與 whitespace collapse；literal QName 的展開名稱相等比較及完整 facet 證據仍未完成。 |

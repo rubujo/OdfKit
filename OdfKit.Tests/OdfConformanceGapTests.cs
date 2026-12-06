@@ -137,11 +137,17 @@ public class OdfConformanceGapTests
     }
 
     [Fact]
-    public void BareMathmlExemptionIsVisibleInValidationReport()
+    public void BareMathmlIsValidatedAgainstMathMlGrammar()
     {
-        OdfValidationReport report = ValidateContent("<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>x</mi></math>",
+        OdfValidationReport valid = ValidateContent("<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>x</mi></math>",
             OdfDocumentKind.Formula, OdfVersion.Odf14);
-        Assert.Contains(report.Issues, issue => issue.RuleId == "ODF3103" && issue.Severity == OdfIssueSeverity.Warning);
+        Assert.True(valid.IsValid, string.Join("; ", valid.Issues.Select(issue => issue.Message)));
+        Assert.DoesNotContain(valid.Issues, issue => issue.RuleId is "ODF3103" or "ODF3151");
+
+        OdfValidationReport invalid = ValidateContent("<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac><mi>x</mi></mfrac></math>",
+            OdfDocumentKind.Formula, OdfVersion.Odf14);
+        Assert.False(invalid.IsValid);
+        Assert.Contains(invalid.Issues, issue => issue.RuleId == "ODF3151" && issue.Severity == OdfIssueSeverity.Error);
     }
 
     [Theory]
