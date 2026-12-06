@@ -16,8 +16,6 @@
     <PackageTags>ODF;OpenDocument;ODT;ODS;ODP;ODG</PackageTags>
     <RootNamespace>OdfKit</RootNamespace>
     <AssemblyName>OdfKit</AssemblyName>
-    <!-- CSharpMath 1.0.0-pre.2 由 eng/Test-NuGetPack.ps1 明確允許。 -->
-    <NoWarn>$(NoWarn);NU5104</NoWarn>
     <!-- 產生／更新 PublicAPI 基線時可設 ODFKIT_PUBLICAPI_BASELINE=1，
          讓 RS0016/RS0017 暫不視為錯誤以便 code fix 寫入 Unshipped.txt。
          日常 CI 請勿設定；詳見 PublicAPI/README.md 與 eng/Generate-PublicApiBaseline.ps1。 -->
@@ -55,7 +53,6 @@
   <ItemGroup>
     <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="CommunityToolkit.HighPerformance" />
-    <PackageReference Include="CSharpMath" />
     <PackageReference Include="System.Security.Cryptography.Xml" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="Sylvan.Data.Csv" />

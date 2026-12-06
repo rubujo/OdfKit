@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 <#
 .SYNOPSIS
     驗證 OdfKit NuGet 封裝結構與 net8.0、net10.0、net48 消費端煙霧建置（REL-1）。
@@ -64,9 +64,7 @@ $expectedPackages = @(
     @{ Id = "OdfKit.Extensions.Html.WebFonts"; Assembly = "OdfKit.Extensions.Html.WebFonts.dll"; Tfms = @("net10.0", "netstandard2.0"); Consumer = $true; RequireSnupkg = $true }
 )
 
-$allowedPrereleaseDependencies = @(
-    "CSharpMath"
-)
+$allowedPrereleaseDependencies = @()
 
 function Get-NuGetPackageFiles {
     return @(Get-ChildItem -LiteralPath $outDir -File |

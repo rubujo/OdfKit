@@ -2,7 +2,7 @@
 title: Kennisgevingen van derden
 _lang: nl
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Kennisgevingen van derden
@@ -18,7 +18,6 @@ OdfKit gebruikt CC0 1.0 Universal. Deze afhankelijkheden behouden hun licentie:
 | System.Security.Cryptography.Xml | XML-handtekeningen | MIT |
 | System.Security.Cryptography.Pkcs | PKCS7 / CMS-handtekeningen | MIT |
 | Sylvan.Data.Csv | CSV-import en -export voor ODS | MIT |
-| CSharpMath | LaTeX ↔ MathML-conversie | MIT |
 | System.Text.Json | JSON-serialisatie | MIT |
 | System.Numerics.Tensors | Gevectoriseerde aggregaten voor net10.0 | MIT |
 | System.IO.Hashing | CRC-32 voor net10.0 | MIT |

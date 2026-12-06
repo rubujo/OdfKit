@@ -2,7 +2,7 @@
 title: Oznámení třetích stran
 _lang: cs
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Oznámení třetích stran
@@ -18,7 +18,6 @@ Projekt OdfKit je poskytován pod licencí [CC0 1.0 Universal](https://creativec
 | [System.Security.Cryptography.Xml](https://github.com/dotnet/runtime) | Zpracování digitálních podpisů XML | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Security.Cryptography.Pkcs](https://github.com/dotnet/runtime) | Zpracování podpisů PKCS7 / CMS | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [Sylvan.Data.Csv](https://github.com/MarkPflug/Sylvan) | Import a export CSV pro soubory ODS | [MIT](https://github.com/MarkPflug/Sylvan/blob/main/license.txt) |
-| [CSharpMath](https://github.com/verybadcat/CSharpMath) | Modul převodu vzorců LaTeX ↔ MathML | [MIT](https://github.com/verybadcat/CSharpMath/blob/master/License) |
 | [System.Text.Json](https://github.com/dotnet/runtime) | Serializace JSON používaná jádrem a cílem netstandard2.0 rozšíření OdfKit.Extensions.Collaboration | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Numerics.Tensors](https://github.com/dotnet/runtime) | Vektorizované numerické operace agregačních funkcí vzorců; pouze cíl net10.0 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.IO.Hashing](https://github.com/dotnet/runtime) | Výpočet kontrolního součtu CRC-32; pouze cíl net10.0 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |

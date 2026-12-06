@@ -2,7 +2,7 @@
 title: Avis relatifs aux tiers
 _lang: fr
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Avis relatifs aux tiers
@@ -18,7 +18,6 @@ OdfKit utilise CC0 1.0 Universal. Les dépendances suivantes conservent leur lic
 | System.Security.Cryptography.Xml | Signatures numériques XML | MIT |
 | System.Security.Cryptography.Pkcs | Signatures PKCS7 / CMS | MIT |
 | Sylvan.Data.Csv | Importation et exportation CSV pour ODS | MIT |
-| CSharpMath | Conversion LaTeX ↔ MathML | MIT |
 | System.Text.Json | Sérialisation JSON | MIT |
 | System.Numerics.Tensors | Agrégats vectorisés sous net10.0 | MIT |
 | System.IO.Hashing | Sommes CRC-32 sous net10.0 | MIT |

@@ -11,7 +11,6 @@ OdfKit 專案採用 [CC0 1.0 Universal](https://creativecommons.org/publicdomain
 | [System.Security.Cryptography.Xml](https://github.com/dotnet/runtime) | XML 數位簽章處理 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Security.Cryptography.Pkcs](https://github.com/dotnet/runtime) | PKCS7 / CMS 簽章處理 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [Sylvan.Data.Csv](https://github.com/MarkPflug/Sylvan) | 用於 ODS 檔案的 CSV 匯入與匯出 | [MIT](https://github.com/MarkPflug/Sylvan/blob/main/license.txt) |
-| [CSharpMath](https://github.com/verybadcat/CSharpMath) | LaTeX ↔ MathML 公式轉換引擎 | [MIT](https://github.com/verybadcat/CSharpMath/blob/master/License) |
 | [System.Text.Json](https://github.com/dotnet/runtime) | JSON 序列化（核心套件與 OdfKit.Extensions.Collaboration 之 netstandard2.0 目標均使用） | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Numerics.Tensors](https://github.com/dotnet/runtime) | 公式聚合函式的向量化數值運算（僅 net10.0 目標使用） | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.IO.Hashing](https://github.com/dotnet/runtime) | CRC-32 校驗碼計算（僅 net10.0 目標使用） | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |

@@ -2,7 +2,7 @@
 title: Avvisi di terze parti
 _lang: it
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Avvisi di terze parti
@@ -18,7 +18,6 @@ OdfKit usa CC0 1.0 Universal. Queste dipendenze mantengono la propria licenza:
 | System.Security.Cryptography.Xml | Firme digitali XML | MIT |
 | System.Security.Cryptography.Pkcs | Firme PKCS7 / CMS | MIT |
 | Sylvan.Data.Csv | Importazione ed esportazione CSV per ODS | MIT |
-| CSharpMath | Conversione LaTeX ↔ MathML | MIT |
 | System.Text.Json | Serializzazione JSON | MIT |
 | System.Numerics.Tensors | Aggregati vettoriali per net10.0 | MIT |
 | System.IO.Hashing | Checksum CRC-32 per net10.0 | MIT |

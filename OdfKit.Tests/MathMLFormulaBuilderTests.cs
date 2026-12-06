@@ -202,4 +202,70 @@ public class MathMLFormulaBuilderTests
         Assert.Contains("<math:mo>=</math:mo>", xml);
         Assert.Contains("<math:mi>c</math:mi>", xml);
     }
+
+    /// <summary>
+    /// 測試 <c>\left</c>／<c>\right</c>、有括號矩陣、上下標配置、文字與樣式指令及留白轉換。
+    /// </summary>
+    [Fact]
+    public void TestExtendedLatexConstructs()
+    {
+        string fenced = OdfFormulaLatexConverter.Convert(@"\left( a + b \right]");
+        Assert.Contains("<mo>(</mo>", fenced);
+        Assert.Contains("<mo>]</mo>", fenced);
+
+        string pmatrix = OdfFormulaLatexConverter.Convert(@"\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}");
+        Assert.Contains("<mo>(</mo>", pmatrix);
+        Assert.Contains("<mtable>", pmatrix);
+        Assert.Contains("<mo>)</mo>", pmatrix);
+
+        string cases = OdfFormulaLatexConverter.Convert(@"\begin{cases} x & x \geq 0 \\ -x & x < 0 \end{cases}");
+        Assert.Contains("<mo>{</mo>", cases);
+        Assert.Contains("<mo>≥</mo>", cases);
+
+        string overUnder = OdfFormulaLatexConverter.Convert(@"\overset{def}{=} \underset{x}{f}");
+        Assert.Contains("<mover>", overUnder);
+        Assert.Contains("<munder>", overUnder);
+
+        string styled = OdfFormulaLatexConverter.Convert(@"\text{area} = \mathbf{A} \, \operatorname{det}(M)");
+        Assert.Contains("<mtext>area</mtext>", styled);
+        Assert.Contains("mathvariant=\"bold\"", styled);
+        Assert.Contains("<mspace width=\"0.167em\"/>", styled);
+        Assert.Contains("<mo>det</mo>", styled);
+
+        string intLimits = OdfFormulaLatexConverter.Convert(@"\int\limits_a^b f(x)\,dx");
+        Assert.Contains("<munderover>", intLimits);
+        string sumNoLimits = OdfFormulaLatexConverter.Convert(@"\sum\nolimits_{i=1}^n i");
+        Assert.Contains("<msubsup>", sumNoLimits);
+
+        string accented = OdfFormulaLatexConverter.Convert(@"\vec{v} + \hat{x}");
+        Assert.Contains("accent=\"true\"", accented);
+    }
+
+    /// <summary>
+    /// 測試無效 LaTeX 語法與超過資源上限時會擲出 <see cref="ArgumentException"/>。
+    /// </summary>
+    [Theory]
+    [InlineData(@"\unknowncommand")]
+    [InlineData(@"\frac{a}")]
+    [InlineData(@"{a + b")]
+    [InlineData(@"a + b}")]
+    [InlineData(@"\left( a + b")]
+    [InlineData(@"\begin{matrix} a \end{pmatrix}")]
+    public void TestInvalidLatexSyntaxThrowsArgumentException(string invalidLatex)
+    {
+        Assert.Throws<ArgumentException>(() => OdfFormulaLatexConverter.Convert(invalidLatex));
+    }
+
+    /// <summary>
+    /// 測試超過 LaTeX 剖析器的輸入長度與巢狀深度上限時會安全拒絕。
+    /// </summary>
+    [Fact]
+    public void TestExcessiveLengthAndNestingAreRejected()
+    {
+        string tooLong = new('x', 65_537);
+        Assert.Throws<ArgumentException>(() => OdfFormulaLatexConverter.Convert(tooLong));
+
+        string tooDeep = new string('{', 70) + "x" + new string('}', 70);
+        Assert.Throws<ArgumentException>(() => OdfFormulaLatexConverter.Convert(tooDeep));
+    }
 }

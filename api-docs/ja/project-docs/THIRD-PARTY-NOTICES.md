@@ -2,7 +2,7 @@
 title: 第三者に関する通知
 _lang: ja
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # 第三者に関する通知
@@ -18,7 +18,6 @@ OdfKit プロジェクトは [CC0 1.0 Universal](https://creativecommons.org/pub
 | [System.Security.Cryptography.Xml](https://github.com/dotnet/runtime) | XML デジタル署名の処理 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Security.Cryptography.Pkcs](https://github.com/dotnet/runtime) | PKCS7 / CMS 署名の処理 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [Sylvan.Data.Csv](https://github.com/MarkPflug/Sylvan) | ODS ファイルの CSV インポートおよびエクスポート | [MIT](https://github.com/MarkPflug/Sylvan/blob/main/license.txt) |
-| [CSharpMath](https://github.com/verybadcat/CSharpMath) | LaTeX ↔ MathML 数式変換エンジン | [MIT](https://github.com/verybadcat/CSharpMath/blob/master/License) |
 | [System.Text.Json](https://github.com/dotnet/runtime) | JSON シリアル化。コアパッケージと OdfKit.Extensions.Collaboration の netstandard2.0 ターゲットで使用 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Numerics.Tensors](https://github.com/dotnet/runtime) | 数式集計関数のベクトル化された数値演算。net10.0 ターゲットのみ | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.IO.Hashing](https://github.com/dotnet/runtime) | CRC-32 チェックサムの計算。net10.0 ターゲットのみ | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |

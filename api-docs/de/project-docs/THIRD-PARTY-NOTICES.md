@@ -2,7 +2,7 @@
 title: Hinweise zu Drittanbietern
 _lang: de
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Hinweise zu Drittanbietern
@@ -19,7 +19,6 @@ OdfKit nutzt CC0 1.0 Universal. Folgende Abhängigkeiten behalten ihre Lizenzen:
 | System.Security.Cryptography.Xml | XML-Digitalsignaturen | MIT |
 | System.Security.Cryptography.Pkcs | PKCS7 / CMS-Signaturen | MIT |
 | Sylvan.Data.Csv | CSV-Import und -Export für ODS | MIT |
-| CSharpMath | LaTeX ↔ MathML-Konvertierung | MIT |
 | System.Text.Json | JSON-Serialisierung | MIT |
 | System.Numerics.Tensors | Vektorisierte Aggregatberechnung unter net10.0 | MIT |
 | System.IO.Hashing | CRC-32-Prüfsummen unter net10.0 | MIT |

@@ -2,7 +2,7 @@
 title: Informacje o składnikach innych firm
 _lang: pl
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Informacje o składnikach innych firm
@@ -18,7 +18,6 @@ Projekt OdfKit jest udostępniany na podstawie licencji [CC0 1.0 Universal](http
 | [System.Security.Cryptography.Xml](https://github.com/dotnet/runtime) | Przetwarzanie podpisów cyfrowych XML | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Security.Cryptography.Pkcs](https://github.com/dotnet/runtime) | Przetwarzanie podpisów PKCS7 / CMS | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [Sylvan.Data.Csv](https://github.com/MarkPflug/Sylvan) | Import i eksport CSV dla plików ODS | [MIT](https://github.com/MarkPflug/Sylvan/blob/main/license.txt) |
-| [CSharpMath](https://github.com/verybadcat/CSharpMath) | Mechanizm konwersji formuł LaTeX ↔ MathML | [MIT](https://github.com/verybadcat/CSharpMath/blob/master/License) |
 | [System.Text.Json](https://github.com/dotnet/runtime) | Serializacja JSON używana przez pakiet główny i element docelowy netstandard2.0 rozszerzenia OdfKit.Extensions.Collaboration | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Numerics.Tensors](https://github.com/dotnet/runtime) | Wektoryzowane operacje numeryczne funkcji agregujących formuły; tylko element docelowy net10.0 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.IO.Hashing](https://github.com/dotnet/runtime) | Obliczanie sumy kontrolnej CRC-32; tylko element docelowy net10.0 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |

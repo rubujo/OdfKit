@@ -36,7 +36,7 @@ updates:
           - "System.*"
           - "Microsoft.*"
           - "Microsoft.NET.*"
-      # 其餘第三方套件（CSharpMath、字型／壓縮相關等）各自獨立審查，
+      # 其餘第三方套件（字型／壓縮相關等）各自獨立審查，
       # 不與 runtime 套件混在同一個 PR 內，避免無關變更互相拖累審查。
       third-party:
         patterns:

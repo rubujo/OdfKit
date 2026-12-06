@@ -2,7 +2,7 @@
 title: Tredjepartsmeddelelser
 _lang: da
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Tredjepartsmeddelelser
@@ -18,7 +18,6 @@ OdfKit bruger CC0 1.0 Universal. Disse avhengighetene bevarer licensene sine:
 | System.Security.Cryptography.Xml | XML-signaturer | MIT |
 | System.Security.Cryptography.Pkcs | PKCS7 / CMS-signaturer | MIT |
 | Sylvan.Data.Csv | CSV-import og -eksport for ODS | MIT |
-| CSharpMath | LaTeX ↔ MathML-konvertering | MIT |
 | System.Text.Json | JSON-serialisering | MIT |
 | System.Numerics.Tensors | Vektoriserede aggregater for net10.0 | MIT |
 | System.IO.Hashing | CRC-32 for net10.0 | MIT |

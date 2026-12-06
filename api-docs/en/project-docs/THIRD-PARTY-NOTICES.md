@@ -2,7 +2,7 @@
 title: Third-Party Notices
 _lang: en
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Third-Party Notices
@@ -21,7 +21,6 @@ and runtime dependencies retain their respective licenses.
 | System.Security.Cryptography.Xml | XML digital signatures | MIT |
 | System.Security.Cryptography.Pkcs | PKCS7 / CMS signatures | MIT |
 | Sylvan.Data.Csv | CSV import and export for ODS | MIT |
-| CSharpMath | LaTeX ↔ MathML conversion engine | MIT |
 | System.Text.Json | JSON serialization for the core and netstandard2.0 collaboration target | MIT |
 | System.Numerics.Tensors | Vectorized formula aggregates for net10.0 | MIT |
 | System.IO.Hashing | CRC-32 checksums for net10.0 | MIT |

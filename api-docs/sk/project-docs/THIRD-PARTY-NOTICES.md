@@ -2,7 +2,7 @@
 title: Oznámenia tretích strán
 _lang: sk
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Oznámenia tretích strán
@@ -18,7 +18,6 @@ OdfKit používa CC0 1.0 Universal. Nasledujúce závislosti si zachovávajú sv
 | System.Security.Cryptography.Xml | Digitálne podpisy XML | MIT |
 | System.Security.Cryptography.Pkcs | Podpisy PKCS7 / CMS | MIT |
 | Sylvan.Data.Csv | Import a export CSV pre ODS | MIT |
-| CSharpMath | Konverzia LaTeX ↔ MathML | MIT |
 | System.Text.Json | Serializácia JSON | MIT |
 | System.Numerics.Tensors | Vektorizované agregácie pre net10.0 | MIT |
 | System.IO.Hashing | Kontrolné súčty CRC-32 pre net10.0 | MIT |

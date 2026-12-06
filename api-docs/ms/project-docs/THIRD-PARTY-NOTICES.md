@@ -2,7 +2,7 @@
 title: Notis pihak ketiga
 _lang: ms
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Notis pihak ketiga
@@ -18,7 +18,6 @@ OdfKit menggunakan CC0 1.0 Universal. Kebergantungan berikut mengekalkan lesenny
 | System.Security.Cryptography.Xml | Tandatangan digital XML | MIT |
 | System.Security.Cryptography.Pkcs | Tandatangan PKCS7 / CMS | MIT |
 | Sylvan.Data.Csv | Import dan eksport CSV untuk ODS | MIT |
-| CSharpMath | Penukaran LaTeX ↔ MathML | MIT |
 | System.Text.Json | Pensirian JSON | MIT |
 | System.Numerics.Tensors | Agregat bervektor untuk net10.0 | MIT |
 | System.IO.Hashing | Semak jumlah CRC-32 untuk net10.0 | MIT |

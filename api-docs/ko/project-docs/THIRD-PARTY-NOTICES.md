@@ -2,7 +2,7 @@
 title: 제3자 고지
 _lang: ko
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # 제3자 고지
@@ -18,7 +18,6 @@ OdfKit은 CC0 1.0 Universal을 사용합니다. 다음 종속성에는 각각의
 | System.Security.Cryptography.Xml | XML 디지털 서명 | MIT |
 | System.Security.Cryptography.Pkcs | PKCS7 / CMS 서명 | MIT |
 | Sylvan.Data.Csv | ODS용 CSV 가져오기·내보내기 | MIT |
-| CSharpMath | LaTeX ↔ MathML 변환 | MIT |
 | System.Text.Json | JSON 직렬화 | MIT |
 | System.Numerics.Tensors | net10.0 벡터 집계 | MIT |
 | System.IO.Hashing | net10.0 CRC-32 체크섬 | MIT |

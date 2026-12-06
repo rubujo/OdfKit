@@ -19,6 +19,7 @@
 | OpenFormula 表達式、型別、函式與 evaluator conformance | OASIS OpenDocument v1.4 Part 4 OpenFormula，並交叉驗證 v1.2～1.3；Bessel 數值方法另依 NIST DLMF Chapter 10 的公開數學定義；奇數票息公式與名詞依 Microsoft Support 公開方程式交叉驗證 | `DefaultFormulaEvaluator.*`、`FormulaParser`、`FormulaTokenizer`、`OdfFormulaSupport`、`OpenFormulaBessel` | `OpenFormulaConformanceCorpusTests`、`OpenFormulaExtendedEvaluatorTests`、`OpenFormulaSupportTests`、`FormulaHighLevelApiTests`、`FormulaEvaluatorStressTests`、`FormulaTranslationStressTests` |
 | ODS 儲存格公式來回讀寫與 unsupported formula 保真 | OASIS OpenDocument v1.4 Part 3 schema 與 Part 4 OpenFormula | `SpreadsheetDocument.Formulas.cs`、`OdfTableSheet.Formulas.cs`、`FormulaPrefixNormalizer` | `OpenFormulaSupportTests.SpreadsheetFormulaRoundTripPreservesUnsupportedFormula`、`SpreadsheetApiUsabilityTests` |
 | ODF / OOXML 公式語法轉換 | OASIS OpenFormula 與 ISO / ECMA OOXML 公開格式語法 | `OdfFormulaTranslator.*` | `OoxmlConversionTests`、`FormulaTranslationStressTests` |
+| LaTeX 數學語法轉 Presentation MathML | W3C MathML 3.0 Presentation Markup 規格與公開 TeX/LaTeX 數學模式語法 | `OdfLatexParser.cs`、`OdfFormulaLatexConverter.cs` | `MathMLFormulaBuilderTests`、`FormulaHighLevelApiTests` |
 | LibreOffice 相容擴充函式 | LibreOffice 公開文件與自有互通測試輸出 | `OdfFormulaSupport`、`DefaultFormulaEvaluator` | `OpenFormulaSupportTests.LibreOfficeEasterSundayEvaluatesToDateSerial`、`OpenFormulaSupportTests.LibreOfficeIsOmittedEvaluatesByArgumentCount` |
 
 公式評估不是完整試算表引擎：不承諾重算所有 host-defined 行為、volatile function、

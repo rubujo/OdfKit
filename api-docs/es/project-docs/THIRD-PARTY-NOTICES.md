@@ -2,7 +2,7 @@
 title: Avisos de terceros
 _lang: es
 translation_source: THIRD-PARTY-NOTICES.md
-translation_source_sha256: 64c45bc0b0973108485e251b9faa3a1c30090ea4bbd03812d6a55f68015db84f
+translation_source_sha256: b851d3ca4fac0beb7262e2bcb6ef0646740c64e900e6d20b733d857aa20ba82e
 ---
 
 # Avisos de terceros
@@ -18,7 +18,6 @@ El proyecto OdfKit se publica bajo [CC0 1.0 Universal](https://creativecommons.o
 | [System.Security.Cryptography.Xml](https://github.com/dotnet/runtime) | Procesamiento de firmas digitales XML | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Security.Cryptography.Pkcs](https://github.com/dotnet/runtime) | Procesamiento de firmas PKCS7 / CMS | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [Sylvan.Data.Csv](https://github.com/MarkPflug/Sylvan) | Importación y exportación de CSV para archivos ODS | [MIT](https://github.com/MarkPflug/Sylvan/blob/main/license.txt) |
-| [CSharpMath](https://github.com/verybadcat/CSharpMath) | Motor de conversión de fórmulas LaTeX ↔ MathML | [MIT](https://github.com/verybadcat/CSharpMath/blob/master/License) |
 | [System.Text.Json](https://github.com/dotnet/runtime) | Serialización JSON usada por el paquete principal y el destino netstandard2.0 de OdfKit.Extensions.Collaboration | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.Numerics.Tensors](https://github.com/dotnet/runtime) | Operaciones numéricas vectorizadas para funciones de agregación de fórmulas; solo para el destino net10.0 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
 | [System.IO.Hashing](https://github.com/dotnet/runtime) | Cálculo de sumas de comprobación CRC-32; solo para el destino net10.0 | [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) |
