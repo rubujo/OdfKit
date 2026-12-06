@@ -154,8 +154,11 @@ internal static partial class OdfProfileRuleValidator
 
                 if (!seen.Add((name, family)))
                 {
+                    // LibreOffice Impress／Draw 產生的部分 OASIS ODF 1.3 官方測試檔會在
+                    // office:styles 中重複寫入相同的 style:style（如 A4／graphic），且 TDF ODF
+                    // Validator 與 OPF 皆接受，故比照 ODF3131 以警告回報而非阻擋。
                     issues.Add(new OdfValidationIssue(
-                        rule.DefaultSeverity,
+                        OdfIssueSeverity.Warning,
                         "ODF3145",
                         $"Duplicate style:style definition for style:name '{name}' and style:family '{family}' in office:{container.Name.LocalName}.",
                         packagePath,

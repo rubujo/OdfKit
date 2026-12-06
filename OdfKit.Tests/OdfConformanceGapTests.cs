@@ -363,11 +363,13 @@ public class OdfConformanceGapTests
 
         string duplicateStyleXml = distinctFamilyXml.Replace("style:family='text'", "style:family='paragraph'", StringComparison.Ordinal);
         OdfValidationReport duplicateStyleReport = ValidateContent(duplicateStyleXml, OdfDocumentKind.Text, OdfVersion.Odf14);
-        Assert.Contains(duplicateStyleReport.Issues, issue => issue.RuleId == "ODF3145");
+        Assert.Contains(duplicateStyleReport.Issues, issue => issue.RuleId == "ODF3145" && issue.Severity == OdfIssueSeverity.Warning);
+        Assert.True(duplicateStyleReport.IsValid);
 
         string duplicateNamedRangeXml = $"<office:document-content xmlns:office='{OdfNamespaces.Office}' xmlns:table='{OdfNamespaces.Table}' office:version='{VersionAttr}'><office:body><office:spreadsheet><table:table table:name='Sheet1'><table:table-row><table:table-cell/></table:table-row></table:table><table:named-expressions><table:named-range table:name='DupName' table:cell-range-address='$Sheet1.$A$1'/><table:named-expression table:name='DupName' table:expression='of:=[.A1]'/></table:named-expressions></office:spreadsheet></office:body></office:document-content>";
         OdfValidationReport duplicateNamedRangeReport = ValidateContent(duplicateNamedRangeXml, OdfDocumentKind.Spreadsheet, OdfVersion.Odf14);
-        Assert.Contains(duplicateNamedRangeReport.Issues, issue => issue.RuleId == "ODF3146");
+        Assert.Contains(duplicateNamedRangeReport.Issues, issue => issue.RuleId == "ODF3146" && issue.Severity != OdfIssueSeverity.Warning);
+        Assert.False(duplicateNamedRangeReport.IsValid);
     }
 
     [Theory]
