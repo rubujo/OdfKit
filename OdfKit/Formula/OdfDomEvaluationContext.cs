@@ -19,8 +19,21 @@ internal class OdfDomEvaluationContext :
     /// Short overload of IsBlank that accepts address; remaining optional parameters use defaults and forward to the full overload.
     /// 便利多載：提供 address；其餘可選參數使用預設值並轉呼叫最長 IsBlank 多載。
     /// </summary>
-    public bool IsBlank(OdfCellAddress address) =>
-        !_cellValues.ContainsKey(address) && !_cellFormulas.ContainsKey(address);
+    public bool IsBlank(OdfCellAddress address)
+    {
+        if (string.IsNullOrEmpty(address.SheetName) && !string.IsNullOrEmpty(CurrentCell.SheetName))
+        {
+            address = new OdfCellAddress(
+                address.Row,
+                address.Column,
+                CurrentCell.SheetName,
+                address.IsRowAbsolute,
+                address.IsColumnAbsolute,
+                address.IsSheetAbsolute);
+        }
+
+        return !_cellValues.ContainsKey(address) && !_cellFormulas.ContainsKey(address);
+    }
 
     public OdfCellAddress CurrentCell { get; set; }
     private readonly Dictionary<OdfCellAddress, OdfNode> _cellNodes = new();

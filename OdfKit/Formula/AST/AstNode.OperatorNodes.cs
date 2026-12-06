@@ -135,8 +135,46 @@ public class BinaryNode(string op, AstNode left, AstNode right) : AstNode
         if (leftVal is object[,] || rightVal is object[,])
             return EvaluateArrays(leftVal, rightVal);
 
+        bool leftIsBlank = IsBlankCellReference(left, context);
+        bool rightIsBlank = IsBlankCellReference(right, context);
+        if (op == "&")
+        {
+            if (leftIsBlank)
+            {
+                leftVal = string.Empty;
+            }
+
+            if (rightIsBlank)
+            {
+                rightVal = string.Empty;
+            }
+        }
+        else if (!IsMathOp(op))
+        {
+            if (leftIsBlank && !rightIsBlank)
+            {
+                leftVal = CoerceBlankForComparison(rightVal);
+            }
+            else if (rightIsBlank && !leftIsBlank)
+            {
+                rightVal = CoerceBlankForComparison(leftVal);
+            }
+        }
+
         return EvaluateScalar(leftVal, rightVal);
     }
+
+    private static bool IsBlankCellReference(AstNode node, IEvaluationContext context) =>
+        node is CellAddressNode cellNode &&
+        context is IOdfBlankCheckableContext blankCheckable &&
+        blankCheckable.IsBlank(cellNode.Address);
+
+    private static object CoerceBlankForComparison(object other) => other switch
+    {
+        string => string.Empty,
+        bool => false,
+        _ => 0.0
+    };
 
     private object EvaluateArrays(object leftValue, object rightValue)
     {

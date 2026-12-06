@@ -580,6 +580,48 @@ internal static class FormulaStatisticalFunctionHandlers
     {
         if (arguments.Count != 1)
             return OdfFormulaError.Value;
+
+        if (context is IOdfBlankCheckableContext blankCheckable)
+        {
+            if (arguments[0] is RangeReferenceNode rangeNode)
+            {
+                object[,] values = context.GetRangeValues(rangeNode.Range);
+                int minRow = Math.Min(rangeNode.Range.StartAddress.Row, rangeNode.Range.EndAddress.Row);
+                int minCol = Math.Min(rangeNode.Range.StartAddress.Column, rangeNode.Range.EndAddress.Column);
+                string? sheetName = rangeNode.Range.StartAddress.SheetName;
+                int blankCount = 0;
+
+                for (int r = 0; r < values.GetLength(0); r++)
+                {
+                    for (int c = 0; c < values.GetLength(1); c++)
+                    {
+                        var cellAddress = new OdfCellAddress(minRow + r, minCol + c, sheetName);
+                        if (blankCheckable.IsBlank(cellAddress) ||
+                            values[r, c] is null ||
+                            (values[r, c] is string cellText && cellText.Length == 0))
+                        {
+                            blankCount++;
+                        }
+                    }
+                }
+
+                return (double)blankCount;
+            }
+
+            if (arguments[0] is CellAddressNode cellNode)
+            {
+                if (blankCheckable.IsBlank(cellNode.Address))
+                {
+                    return 1.0;
+                }
+
+                object singleVal = cellNode.Evaluate(context);
+                return singleVal is null || (singleVal is string singleText && singleText.Length == 0)
+                    ? 1.0
+                    : 0.0;
+            }
+        }
+
         var val = arguments[0].Evaluate(context);
         int count = 0;
         foreach (var innerVal in FormulaCoercion.FlattenValues(val))

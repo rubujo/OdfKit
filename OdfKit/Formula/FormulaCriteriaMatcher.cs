@@ -9,6 +9,7 @@ internal class CriteriaMatcher
 {
     private readonly string? _op;
     private readonly object _operand;
+    private readonly bool _hasWildcard;
 
     public CriteriaMatcher(object criteria)
     {
@@ -38,6 +39,10 @@ internal class CriteriaMatcher
             _op = "=";
             _operand = criteria;
         }
+
+        _hasWildcard = (_op is "=" or "<>") &&
+            _operand is string pattern &&
+            ContainsWildcardSyntax(pattern);
     }
 
     private static object ParseOperand(string val)
@@ -69,6 +74,15 @@ internal class CriteriaMatcher
         if (cellVal == null || cellVal is OdfFormulaError)
             return false;
 
+        if (_hasWildcard && _operand is string wildcardPattern)
+        {
+            if (cellVal is not string cellText)
+                return _op == "<>";
+
+            bool matched = MatchesWildcard(cellText, wildcardPattern);
+            return _op == "=" ? matched : !matched;
+        }
+
         int comp = Compare(cellVal, _operand);
 
         return _op switch
@@ -97,5 +111,75 @@ internal class CriteriaMatcher
         }
 
         return string.Compare(val1.ToString(), val2.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool ContainsWildcardSyntax(string pattern)
+    {
+        for (int i = 0; i < pattern.Length; i++)
+        {
+            if (pattern[i] is '*' or '?' or '~')
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool MatchesWildcard(string text, string pattern)
+    {
+        int ti = 0;
+        int pi = 0;
+        int starPi = -1;
+        int starTi = 0;
+
+        while (ti < text.Length)
+        {
+            if (pi < pattern.Length && pattern[pi] == '*')
+            {
+                starPi = pi++;
+                starTi = ti;
+            }
+            else if (pi < pattern.Length && pattern[pi] == '?')
+            {
+                pi++;
+                ti++;
+            }
+            else if (pi + 1 < pattern.Length && pattern[pi] == '~')
+            {
+                if (char.ToUpperInvariant(text[ti]) == char.ToUpperInvariant(pattern[pi + 1]))
+                {
+                    pi += 2;
+                    ti++;
+                }
+                else if (starPi >= 0)
+                {
+                    pi = starPi + 1;
+                    ti = ++starTi;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            else if (pi < pattern.Length &&
+                char.ToUpperInvariant(text[ti]) == char.ToUpperInvariant(pattern[pi]))
+            {
+                pi++;
+                ti++;
+            }
+            else if (starPi >= 0)
+            {
+                pi = starPi + 1;
+                ti = ++starTi;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        while (pi < pattern.Length && pattern[pi] == '*')
+            pi++;
+
+        return pi == pattern.Length;
     }
 }
