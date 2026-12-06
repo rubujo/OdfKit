@@ -221,7 +221,7 @@
       "status": "partial",
       "priority": "P1",
       "requirement": "ID/IDREF 與名稱參照不能只驗證葉節點 lexical type。",
-      "assessment": "已在 OdfProfileRuleValidator.References.cs 新增同 XML 串流 IDREF/IDREFS 對 xml:id 的解析（ODF3144，含前向參照與 ODF 1.2～1.4 版本判斷）、同 office:styles / office:automatic-styles 內 (style:name, style:family) 唯一性（ODF3145），以及 table:named-expressions 內名稱唯一性（ODF3146）；跨串流參照與其他名稱參考範圍仍待擴充。",
+      "assessment": "已在 OdfProfileRuleValidator.References.cs 新增同 XML 串流 IDREF/IDREFS 對 xml:id 的解析（ODF3144，含前向參照與 ODF 1.2～1.4 版本判斷）、同 office:styles / office:automatic-styles 內 (style:name, style:family) 唯一性警告（ODF3145，因 LibreOffice／OASIS 官方測試檔含重複定義故採 Warning），以及 table:named-expressions 內名稱唯一性（ODF3146）；跨串流參照與其他名稱參考範圍仍待擴充。",
       "clauses": [
         "ODF-1.2/packages/7.2",
         "ODF-1.2/schema/18.2",
