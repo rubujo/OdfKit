@@ -70,9 +70,31 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect change scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+      webfont: ${{ steps.scope.outputs.webfont }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      # 在 job 層級判斷範圍：被 if 跳過的 job 回報成功，不會讓必要檢查停在 Pending。
+      - name: Classify changed files
+        id: scope
+        shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: ./eng/Get-CiChanges.ps1 -Base $env:BASE_SHA -Head $env:GITHUB_SHA
+
   # 靜態可維護性閘門：不依賴完整測試矩陣，失敗可快速回饋（業界 CI 慣例：fail-fast gates）。
   maintainability:
     name: Maintainability gates
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -167,6 +189,7 @@ jobs:
         run: ./eng/Generate-LocalizerExceptionsFromJson.ps1 -VerifyOnly
 
       - name: PublicApi analyzers (OdfKit and core extensions dual TFM)
+        if: needs.changes.outputs.code == 'true'
         shell: pwsh
         env:
           CI: true
@@ -179,7 +202,8 @@ jobs:
 
   webfont-validation:
     name: WebFont packages and browser assets
-    needs: maintainability
+    needs: [changes, maintainability]
+    if: needs.changes.outputs.webfont == 'true'
     runs-on: windows-latest
     timeout-minutes: 70
     steps:
@@ -389,7 +413,8 @@ jobs:
 
   full-regression:
     name: Full regression (${{ matrix.framework }})
-    needs: maintainability
+    needs: [changes, maintainability]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -466,7 +491,8 @@ jobs:
 
   test:
     name: Build & Test (${{ matrix.os }} - ${{ matrix.framework }})
-    needs: maintainability
+    needs: [changes, maintainability]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

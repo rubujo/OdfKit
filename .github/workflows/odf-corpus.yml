@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   validate-corpus:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout

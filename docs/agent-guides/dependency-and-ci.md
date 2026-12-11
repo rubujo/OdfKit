@@ -23,7 +23,7 @@
 2. 先在本機執行下列腳本（至少能跑的全跑），再推送：
    - `dotnet restore OdfKit.slnx`
    - `pwsh eng/Test-WebFontStandardsAndDependencies.ps1`
-   - `pwsh eng/Test-GitHubActionsPolicy.ps1 -Online`（離線模式不會偵測「已有更新版本」）
+   - `pwsh eng/Test-GitHubActionsPolicy.ps1 -Online`（可選；「是否最新版」只由每週 `dependency-freshness` 稽核，不阻擋 push）
    - `pwsh eng/Test-WebFontSupplyChain.ps1`
    - `pwsh eng/Test-NuGetPack.ps1`
 3. 本機無法重現的項目（例如 CI 的 SDK 與本機不同）要在回報中明說，不要宣稱已驗證。

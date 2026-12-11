@@ -35,6 +35,7 @@
 | `Test-CiResourcePolicy.ps1` | 驗證 GitHub Actions cache、artifact、timeout、排程與高成本工作 opt-in 的資源治理契約。 |
 | `Test-CodeCoverage.ps1` | 驗證 Cobertura 全專案 line／branch coverage 最低門檻。 |
 | `Test-GitHubActionsPolicy.ps1` | 驗證第三方 Actions 皆以完整 SHA 固定、附版本註解並由 Dependabot 每週追蹤最新版；`-Online` 會與官方 GitHub API 對照。 |
+| `Get-CiChanges.ps1` | 主 CI 的 `changes` job 使用：依變更檔案輸出 `code`／`webfont`，讓純文件變更跳過建置與測試，WebFont 驗證只在相關路徑變動時執行。 |
 | `Test-LibreOfficeInterop.ps1` | 執行 LibreOffice headless 實機互通性測試。 |
 | `Test-ApacheOpenOfficeInterop.ps1` | 執行 Apache OpenOffice ODT／ODS／ODP／ODG 與 DataPilot headless 實機互通性測試。 |
 | `Test-MergeConflictMarkers.ps1` | 掃描原始碼中的合併衝突標記（CS8300 成因）。 |

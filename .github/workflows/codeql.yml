@@ -6,6 +6,12 @@ on:
   push:
     branches:
       - main
+    # 純文件變更不含 C# 原始碼，不需要重跑 SAST。pull_request 不設路徑過濾：
+    # 本工作流程是 main 規則集唯一的必要狀態檢查，被過濾跳過會讓 PR 卡在 Pending。
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**/*.png'
+      - 'docs/**/*.svg'
   pull_request:
     branches:
       - main
@@ -87,3 +93,24 @@ jobs:
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: "/language:${{ matrix.language }}"
+
+  dependency-freshness:
+    name: Dependency freshness (online)
+    # 每週與手動執行：確認 Actions 與 WebFont NuGet 相依仍是官方最新穩定版。
+    # 這是資訊性稽核，不屬於每次 push 的阻擋閘門，避免上游發版造成無關的 CI 失敗。
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate latest stable versions
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./eng/Test-WebFontStandardsAndDependencies.ps1 -Online

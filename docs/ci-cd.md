@@ -7,6 +7,12 @@
 
 `.github/workflows/ci.yml` 是每次程式碼變更的快速回歸入口。
 
+- **`changes` job**（ubuntu、數秒）：以 `eng/Get-CiChanges.ps1` 比對變更檔案，輸出 `code`
+  與 `webfont`。純文件（`*.md`、`docs/` 圖檔）只跑 `maintainability`；`full-regression` 與
+  `test` 需要 `code`，`webfont-validation` 需要 `webfont`。範圍判斷放在 job 層級而非 workflow
+  `paths:`：job 被 `if:` 跳過時回報成功，整個 workflow 被路徑過濾跳過則其檢查會停在 Pending
+  （[官方說明](https://docs.github.com/actions/managing-workflow-runs/skipping-workflow-runs)）。
+  無法取得比較基準或手動觸發時一律全部執行。
 - **`maintainability` job**（先跑、ubuntu）：靜態閘門，失敗則不啟動完整測試矩陣。
   - `Test-MergeConflictMarkers.ps1`
   - `Test-OneLineXmlSummary.ps1 -FailOnIssues`
@@ -46,20 +52,20 @@ testhost 收尾不穩。
 
 | 工作流程 | 目的 | 是否自動跑 |
 |----------|------|------------|
-| `odf-corpus.yml` | repo 內 ODF corpus 與可選外部 corpus 驗證 | PR / main |
+| `odf-corpus.yml` | repo 內 ODF corpus 與可選外部 corpus 驗證（ubuntu） | PR / main |
 | `odf-external-baseline.yml` | 固定版本 Jing、TDF 與獨立 OPF baseline，另驗證採用的 OASIS odf-tc corpus | PR / main / 手動 |
-| `odf-policy.yml` | 安全與政策規則測試 | PR / main |
-| `typed-dom-coverage.yml` | typed DOM coverage floor 與產物 | PR / main |
-| `trim-smoke.yml` | 核心 NativeAOT／trim smoke，以及 net48 WebFont sidecar NativeAOT 實測 | PR / main |
-| `nuget-pack.yml` | 二十一個 NuGet 套件的單次封裝、完整 SPDX 3.0.1 SBOM、WebFont 發布演練與四平台 consumer smoke，包含 Imaging native runtime | PR / main |
+| `odf-policy.yml` | 安全與政策規則測試（ubuntu） | PR / main |
+| `typed-dom-coverage.yml` | typed DOM coverage floor 與產物（ubuntu） | PR / main |
+| `trim-smoke.yml` | 核心 NativeAOT／trim smoke，以及 net48 WebFont sidecar NativeAOT 實測；日常只跑 win-x64 與 linux-x64，osx-arm64 僅手動 | PR / main / 手動 |
+| `nuget-pack.yml` | 二十一個 NuGet 套件的單次封裝、完整 SPDX 3.0.1 SBOM、WebFont 發布演練與 consumer smoke（日常 Linux x64、Windows x64；手動觸發時加入 Windows ARM64、macOS ARM64），包含 Imaging native runtime | PR / main / 手動 |
 | `performance-benchmark.yml` | DOM 與 ODS 串流效能／配置量回歸基準 | 每週 / 手動 |
 | `libreoffice-interop.yml` | 目前穩定版 LibreOffice 的真實雙 TFM 互通 | 每週 / 手動 |
 | `apache-openoffice-interop.yml` | 釘選 Apache OpenOffice 4.1.17 與官方 SHA-256，以 MSI administrative image 執行 ODT／ODS／ODP／ODG、DataPilot 雙 TFM 互通 | 手動 |
 | `api-docs.yml` | 17 語系 GitHub Pages API reference 建置（DocFX）與部署；結構與閘門見 [api-docs-site.md](api-docs-site.md) | PR（僅建置）/ main / 手動 |
 | `github-release.yml` | tag 驅動的發佈流程 | tag |
-| `codeql.yml` | CodeQL 靜態安全分析與 SARIF 上傳 | PR / main / 每週 |
+| `codeql.yml` | CodeQL 靜態安全分析與 SARIF 上傳；每週另跑 `dependency-freshness`（線上確認 Actions 與 WebFont 相依為官方最新穩定版，資訊性）。PR 不設路徑過濾，因其為 `main` 規則集唯一的必要狀態檢查 | PR / main（略過純文件）/ 每週 |
 | `cns11643-baseline.yml` | CNS 11643 開放資料對照基線驗證 | PR / main（僅對照表相關路徑）|
-| `scorecard.yml` | OpenSSF Scorecard 供應鏈檢查與 SARIF 上傳 | main、每週、branch protection 變更 |
+| `scorecard.yml` | OpenSSF Scorecard 供應鏈檢查與 SARIF 上傳 | 每週、手動、branch protection 變更 |
 
 發行 workflow 只負責交付快照，不是 `v0.0.1` 完滿條件。完滿狀態由每個 `main` 提交的必要
 CI 與專用排程證據持續維持；不得把契約內缺口延後到下一個 tag。
@@ -108,7 +114,10 @@ LibreOffice 使用同一個 GnuPG，不讓 PATH 上版本不同的 MSYS gpg 與�
 agent socket。
 
 NuGet 驗證由 Ubuntu 僅封裝一次，產生 `SHA256SUMS` 後以上傳 artifact 將同一份短期快照
-分送至 Linux x64、Windows x64、Windows ARM64 與 macOS ARM64 runner。每個 consumer job
+分送至 Linux x64 與 Windows x64 runner；手動觸發時另加 Windows ARM64 與 macOS ARM64。後兩者
+不放進日常 push／PR：macOS arm64 runner 容量有限，GitHub 說明尖峰時工作可能長時間排隊
+（[Actions limits](https://docs.github.com/en/actions/reference/limits)），曾因拿不到 runner 使整個
+workflow 失敗，與套件內容無關。發版前請手動執行一次完整矩陣。每個 consumer job
 都會先驗證 SHA-256，再以安裝發布套件的獨立專案執行 managed 與 Imaging native runtime
 smoke。artifact 保留一天且不作為跨次 workflow cache；NuGet restore cache 則刻意只以
 `runner.os` 與明確 revision 分區，不加入架構或 RID，因為套件快取本身可攜帶多個 RID 資產，
@@ -117,6 +126,15 @@ smoke。artifact 保留一天且不作為跨次 workflow cache；NuGet restore c
 沒有每週排程。
 
 ## GitHub Actions 資源與 cache 預算
+
+日常 push／PR 的原則：只放「能在本機重現的結果之外、只有遠端才有的證據」，且優先使用
+Ubuntu（Windows 單價與耗時較高）。需要 Windows 才有意義的驗證才使用 Windows runner：
+`test`（Windows smoke）、`webfont-validation`、`odf-external-baseline`、NuGet Windows consumer、
+Trim smoke 的 win-x64。其餘不要預設使用 Windows 或 macOS。
+
+「是否為官方最新版」這類會隨上游發版而變動的檢查不得阻擋日常 push：`nuget-pack.yml` 只做
+離線一致性檢查（`Test-WebFontStandardsAndDependencies.ps1`），線上最新版稽核由 `codeql.yml`
+的每週 `dependency-freshness` 執行。
 
 GitHub Free 的共用 runner 不是互動式除錯環境。可在本機完成的格式化、建置、測試與
 失敗重現必須先在本機執行；遠端只保留跨平台、乾淨 consumer、權限或託管環境才能提供的

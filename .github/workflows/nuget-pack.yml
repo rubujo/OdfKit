@@ -104,11 +104,11 @@ jobs:
           restore-keys: |
             nuget-${{ runner.os }}-
 
-      - name: Validate current WebFont standards and stable dependencies
+      # 每次 push 只做離線一致性檢查（SHA 釘選、政策檔與宣告版本一致）。「是否為官方最新版」
+      # 會隨上游發版而變動，與本次變更無關，改由 codeql.yml 的每週 dependency-freshness 檢查。
+      - name: Validate WebFont standards and pinned dependencies (offline)
         shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: ./eng/Test-WebFontStandardsAndDependencies.ps1 -Online
+        run: ./eng/Test-WebFontStandardsAndDependencies.ps1
 
       - name: Pack and validate NuGet contract
         shell: pwsh
@@ -182,19 +182,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Linux x64
-            runner: ubuntu-latest
-            net48: false
-          - name: Windows x64
-            runner: windows-latest
-            net48: true
-          - name: Windows ARM64
-            runner: windows-11-arm
-            net48: false
-          - name: macOS ARM64
-            runner: macos-15
-            net48: false
+        # 日常 push／PR 只跑 Linux x64 與 Windows x64。ARM64 與 macOS 的 consumer 驗證改為
+        # 手動觸發（發版前執行）：macOS ARM64 runner 容量有限，GitHub 說明高峰期排隊時間可能
+        # 很長，曾因拿不到 runner 而整個 workflow 失敗，卻與套件內容無關。
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[{"name":"Linux x64","runner":"ubuntu-latest","net48":false},{"name":"Windows x64","runner":"windows-latest","net48":true},{"name":"Windows ARM64","runner":"windows-11-arm","net48":false},{"name":"macOS ARM64","runner":"macos-15","net48":false}]' || '[{"name":"Linux x64","runner":"ubuntu-latest","net48":false},{"name":"Windows x64","runner":"windows-latest","net48":true}]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
