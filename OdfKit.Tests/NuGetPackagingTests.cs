@@ -75,8 +75,10 @@ public class NuGetPackagingTests
     }
 
     /// <summary>
-    /// Verifies that NuGet CI packs once and tests the same immutable snapshot on four desktop runners.
-    /// 驗證 NuGet CI 僅封裝一次，並在四種桌面 runner 測試同一份不可變快照。
+    /// Verifies that NuGet CI packs once and tests the same immutable snapshot on four desktop runners
+    /// (Linux x64 and Windows x64 on every push; Windows ARM64 and macOS ARM64 on manual dispatch).
+    /// 驗證 NuGet CI 僅封裝一次，並在四種桌面 runner 測試同一份不可變快照（日常 push 跑 Linux x64 與
+    /// Windows x64；Windows ARM64 與 macOS ARM64 僅手動觸發）。
     /// </summary>
     [Fact]
     public void NuGetWorkflowUsesSinglePackAndFourPlatformConsumerMatrix()
@@ -88,10 +90,10 @@ public class NuGetPackagingTests
 
         Assert.Contains("pack-contract:", workflow, StringComparison.Ordinal);
         Assert.Contains("needs: pack-contract", workflow, StringComparison.Ordinal);
-        Assert.Contains("runner: ubuntu-latest", workflow, StringComparison.Ordinal);
-        Assert.Contains("runner: windows-latest", workflow, StringComparison.Ordinal);
-        Assert.Contains("runner: windows-11-arm", workflow, StringComparison.Ordinal);
-        Assert.Contains("runner: macos-15", workflow, StringComparison.Ordinal);
+        Assert.Contains("\"runner\":\"ubuntu-latest\"", workflow, StringComparison.Ordinal);
+        Assert.Contains("\"runner\":\"windows-latest\"", workflow, StringComparison.Ordinal);
+        Assert.Contains("\"runner\":\"windows-11-arm\"", workflow, StringComparison.Ordinal);
+        Assert.Contains("\"runner\":\"macos-15\"", workflow, StringComparison.Ordinal);
         Assert.Contains("uses: actions/upload-artifact@", workflow, StringComparison.Ordinal);
         Assert.Contains("uses: actions/download-artifact@", workflow, StringComparison.Ordinal);
         Assert.Contains("-GenerateHashManifest", workflow, StringComparison.Ordinal);
@@ -146,7 +148,7 @@ public class NuGetPackagingTests
         string workflow = File.ReadAllText(Path.Combine(RepoRoot, ".github", "workflows", "nuget-pack.yml"));
         Assert.Contains("UseLocalPackages=true", smokeScript, StringComparison.Ordinal);
         Assert.Contains("Test-NetFramework48Smoke.ps1", packScript, StringComparison.Ordinal);
-        Assert.Contains("net48: true", workflow, StringComparison.Ordinal);
+        Assert.Contains("\"net48\":true", workflow, StringComparison.Ordinal);
         Assert.Contains("matrix.net48", workflow, StringComparison.Ordinal);
     }
 
