@@ -65,6 +65,7 @@
 | Public API／可選參數 | [`OdfKit/PublicAPI/README.md`](OdfKit/PublicAPI/README.md) 與 [`docs/public-api-optional-parameters.md`](docs/public-api-optional-parameters.md) |
 | 在地化鍵與例外字典 | [`OdfKit/Compliance/i18n/README.md`](OdfKit/Compliance/i18n/README.md) |
 | CI workflow、cache 或 artifact | [`docs/ci-cd.md`](docs/ci-cd.md) 與 `eng/ci-resource-policy.json` |
+| 相依套件／Action 版本、CI 失敗修復 | [`docs/agent-guides/dependency-and-ci.md`](docs/agent-guides/dependency-and-ci.md) |
 | API／文件網站 | [`docs/api-docs-site.md`](docs/api-docs-site.md) |
 | 效能程式碼或公開數值 | [`docs/performance-baselines.md`](docs/performance-baselines.md) 與 [`docs/performance-comparison.md`](docs/performance-comparison.md) |
 | 建立 Git commit | [`docs/agent-guides/commits.md`](docs/agent-guides/commits.md) |
