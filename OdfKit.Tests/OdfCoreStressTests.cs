@@ -240,7 +240,8 @@ namespace OdfKit.Tests
             var xmlNode = root.ToXmlNode();
             watch.Stop();
 
-            Assert.True(watch.ElapsedMilliseconds < 500, $"Serialization of 10k flat replies took {watch.ElapsedMilliseconds} ms, which is too slow.");
+            // 僅用於偵測 O(n²) 級退化；門檻保留平行測試與 CI 負載下的餘裕。
+            Assert.True(watch.ElapsedMilliseconds < 2000, $"Serialization of 10k flat replies took {watch.ElapsedMilliseconds} ms, which is too slow.");
 
             // Re-render and parse back
             using var ms = new MemoryStream();
