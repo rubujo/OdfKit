@@ -118,9 +118,15 @@ foreach ($file in $packageReferenceFiles) {
         $declaredVersions[$id] = $version
     }
 }
+# 政策核准的是「主版」；同一主版內的 patch／minor 升級（例如 Dependabot 更新）不需要同步修改政策檔，
+# 否則每次機器人 PR 都會因政策檔過期而失敗。授權與新相依仍由 Test-WebFontSupplyChain.ps1 逐一把關，
+# 是否為官方最新版則由每週的 -Online 稽核確認。
 foreach ($package in $trackedPackages.GetEnumerator()) {
-    if (-not $declaredVersions.ContainsKey($package.Key) -or $declaredVersions[$package.Key] -ne $package.Value) {
-        throw "WebFont 直接相依未使用已稽核的最新穩定版本：$($package.Key) $($package.Value)"
+    if (-not $declaredVersions.ContainsKey($package.Key)) {
+        throw "WebFont 直接相依缺少已核准的套件：$($package.Key)"
+    }
+    if (([version]$declaredVersions[$package.Key]).Major -ne $approvedMajors[$package.Key]) {
+        throw "WebFont 直接相依不在核准主版 $($approvedMajors[$package.Key])：$($package.Key) $($declaredVersions[$package.Key])"
     }
 }
 foreach ($package in $declaredVersions.GetEnumerator()) {
@@ -182,8 +188,9 @@ if ($Online) {
             throw "NuGet 官方資料找不到核准主版 $approvedMajor 的穩定版本：$($package.Key)"
         }
         $latestStable = $stableVersions[0].ToString()
-        if ($latestStable -ne $package.Value) {
-            throw "WebFont NuGet 相依不是核准主版 $approvedMajor 的最新穩定版：$($package.Key) $($package.Value) → $latestStable"
+        $declaredVersion = $declaredVersions[$package.Key]
+        if ($latestStable -ne $declaredVersion) {
+            throw "WebFont NuGet 相依不是核准主版 $approvedMajor 的最新穩定版：$($package.Key) $declaredVersion → $latestStable"
         }
     }
 

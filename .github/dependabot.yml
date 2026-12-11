@@ -17,7 +17,11 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
+    # 新版發布後等待 7 天再提 PR（GitHub 官方的供應鏈建議）：降低剛發布即升級的風險，
+    # 也讓連續修補版合併成同一週期，減少重複觸發 CI。安全性更新不受此設定影響。
+    cooldown:
+      default-days: 7
     # Microsoft 與 System 套件不自動追蹤 semver-major 大版本更新；
     # patch 與 minor 維持每週自動更新，重大執行時期升級需由架構複查後手動評估。
     ignore:
@@ -57,7 +61,11 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
+    # 新版發布後等待 7 天再提 PR（GitHub 官方的供應鏈建議）：降低剛發布即升級的風險，
+    # 也讓連續修補版合併成同一週期，減少重複觸發 CI。安全性更新不受此設定影響。
+    cooldown:
+      default-days: 7
     # 使用 Dependabot 預設的 dependencies 與 github-actions labels；預設 labels
     # 缺少時 GitHub 會自動建立。
     groups:
