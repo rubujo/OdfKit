@@ -53,6 +53,25 @@
 - **不得在方案根目錄直接執行無專案範圍的 `dotnet format`**。雙 TFM 測試專案可能被
   寫入合併衝突標記；一律使用 `eng/Format-Safe.ps1`。
 
+### CI 與 cache 不變量
+
+GitHub-hosted runner 是公共資源；細節見 [`docs/ci-cd.md`](docs/ci-cd.md) 與
+[`docs/agent-guides/dependency-and-ci.md`](docs/agent-guides/dependency-and-ci.md)。
+
+- 日常 push／PR 只放本機無法取得的證據；預設使用 `ubuntu-latest`，Windows 僅用於必須在
+  Windows 才有意義的驗證，macOS 與 ARM64 只允許手動觸發。可在本機重現的問題先在本機
+  診斷，不以 CI 代替除錯，也不以重跑取代修復。
+- 範圍控制放在 job 層級（`eng/Get-CiChanges.ps1`），不要用 workflow `paths:` 跳過整個
+  workflow：被跳過的必要檢查會停在 Pending。`main` 規則集唯一的必要狀態檢查是 CodeQL 的
+  `Analyze (csharp)`，其 `pull_request` 觸發不得加路徑過濾。
+- 會隨上游發版而變動的檢查（是否為最新版）不得阻擋 push；放在每週的
+  `dependency-freshness`。自動排程 workflow 上限 4 個。
+- cache 總量須低於 10 GB（軟目標 8 GB）；一律經 `.github/actions/cache-odfkit` 且不得巢狀
+  包裝，PR 只還原不儲存，key 不含 commit SHA 或 `hashFiles`。新增 cache 前先說明收益。
+- 修復 CI 失敗時，先讀日誌找根因，再盤點同批會牽動的閘門與鎖定位置（版本、政策檔、
+  Action SHA），一次修完並在本機跑相關腳本後才推送。
+- 修改 workflow 前先搜尋是否有測試讀取該檔（例如 `NuGetPackagingTests`），同步更新契約。
+
 ## 3. 按工作範圍載入文件
 
 只讀取目前任務需要的文件：
