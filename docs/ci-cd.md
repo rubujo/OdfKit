@@ -53,7 +53,7 @@ testhost 收尾不穩。
 | 工作流程 | 目的 | 是否自動跑 |
 |----------|------|------------|
 | `odf-corpus.yml` | repo 內 ODF corpus 與可選外部 corpus 驗證（ubuntu） | PR / main |
-| `odf-external-baseline.yml` | 固定版本 Jing、TDF 與獨立 OPF baseline，另驗證採用的 OASIS odf-tc corpus | PR / main / 手動 |
+| `odf-external-baseline.yml` | 固定版本 Jing、TDF 與獨立 OPF baseline，另驗證採用的 OASIS odf-tc corpus（ubuntu；Java 工具與原生 gpg，約 13 分鐘，原 Windows 約 20 分鐘） | PR / main / 手動 |
 | `odf-policy.yml` | 安全與政策規則測試（ubuntu） | PR / main |
 | `typed-dom-coverage.yml` | typed DOM coverage floor 與產物（ubuntu） | PR / main |
 | `trim-smoke.yml` | 核心 NativeAOT／trim smoke，以及 net48 WebFont sidecar NativeAOT 實測；日常只跑 win-x64 與 linux-x64，osx-arm64 僅手動 | PR / main / 手動 |
@@ -129,7 +129,7 @@ smoke。artifact 保留一天且不作為跨次 workflow cache；NuGet restore c
 
 日常 push／PR 的原則：只放「能在本機重現的結果之外、只有遠端才有的證據」，且優先使用
 Ubuntu（Windows 單價與耗時較高）。需要 Windows 才有意義的驗證才使用 Windows runner：
-`test`（Windows smoke）、`webfont-validation`、`odf-external-baseline`、NuGet Windows consumer、
+`test`（Windows smoke）、`webfont-validation`、NuGet Windows consumer、
 Trim smoke 的 win-x64。其餘不要預設使用 Windows 或 macOS。
 
 「是否為官方最新版」這類會隨上游發版而變動的檢查不得阻擋日常 push：`nuget-pack.yml` 只做
